@@ -1,0 +1,80 @@
+---
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { entryPath, getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+import type { CollectionEntry } from 'astro:content';
+
+/** Listing page of the services or locations section. The entries go in the slot. */
+interface Props {
+  locale: Locale;
+  collection: 'services' | 'locations';
+  entries: CollectionEntry<'services' | 'locations'>[];
+  /** For the browser tab and search results; `heading` is the sentence on the page. */
+  title: string;
+  heading: string;
+  description: string;
+  /** Shown when there are no entries. */
+  empty: string;
+}
+
+const { locale, collection, entries, title, heading, description, empty } = Astro.props;
+const t = useTranslations(locale);
+const homePath = getLocalizedPath('/', locale);
+const pageUrl = `${siteData.url}${getLocalizedPath(`/${collection}/`, locale)}`;
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${homePath}` },
+    { name: title, url: pageUrl },
+  ],
+  pageUrl,
+);
+const collectionSchema = buildCollectionPageSchema({
+  title,
+  description,
+  url: pageUrl,
+  site: resolveSiteForLocale(locale),
+  items: entries.map((entry) => ({
+    name: entry.data.name,
+    url: `${siteData.url}${entryPath(collection, entry)}`,
+  })),
+});
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, collection), siteData.url)}
+>
+  <PageHeading
+    title={heading}
+    breadcrumbs={[{ label: t.nav.home, href: homePath }, { label: title }]}
+  >
+    <Explain slot="title" note={`${collection}Title`}>
+      {heading}
+    </Explain>
+    <Explain slot="intro" note={`${collection}Intro`}>
+      <HeroIntro description={description} />
+    </Explain>
+  </PageHeading>
+  {entries.length > 0 ? (
+    <Explain note={`${collection}List`}>
+      <Area>
+        <slot />
+      </Area>
+    </Explain>
+  ) : (
+    <Area>
+      <p>{empty}</p>
+    </Area>
+  )}
+</BaseLayout>

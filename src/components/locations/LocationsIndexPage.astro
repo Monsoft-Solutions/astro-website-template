@@ -1,0 +1,31 @@
+---
+import CollectionIndexPage from '@components/CollectionIndexPage.astro';
+import LocationCard from '@components/locations/LocationCard.astro';
+import { siteData } from '@data/site-data';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getOrderedEntries } from '@utils/collections';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const locations = await getOrderedEntries('locations', locale);
+---
+
+<CollectionIndexPage
+  locale={locale}
+  collection="locations"
+  entries={locations}
+  title={t.nav.locations}
+  heading={t.pages.locations.heading}
+  description={t.pages.locations.description(siteData.name)}
+  empty={t.pages.locations.empty}
+>
+  <div class="grid gap-x-gap gap-y-11 sm:grid-cols-2">
+    {locations.map((location) => (
+      <LocationCard location={location} heading="h2" />
+    ))}
+  </div>
+</CollectionIndexPage>

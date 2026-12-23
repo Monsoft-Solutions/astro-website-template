@@ -1,0 +1,25 @@
+---
+import { servicePriceLabel } from '@utils/collections';
+import { entryPath } from '@utils/i18n';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  /** `h2` where the card sits right under the page's `h1`. */
+  heading?: 'h2' | 'h3';
+  service: CollectionEntry<'services'>;
+}
+
+const { service, heading: Heading = 'h3' } = Astro.props;
+const { name, description, summary = description } = service.data;
+const price = servicePriceLabel(service);
+---
+
+<div data-entry>
+  <Heading class="text-subheading">
+    <a href={entryPath('services', service)} class="no-underline hover:underline">
+      {name}
+    </a>
+  </Heading>
+  <p class="mt-1.5 max-w-[27em]">{summary}</p>
+  {price && <p class="mt-2 text-small">{price}</p>}
+</div>

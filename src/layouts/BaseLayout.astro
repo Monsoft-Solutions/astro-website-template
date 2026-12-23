@@ -1,0 +1,164 @@
+---
+import '@styles/global.css';
+
+import Analytics from '@components/Analytics.astro';
+import ConsentBanner from '@components/ConsentBanner.astro';
+import Footer from '@components/Footer.astro';
+import Head from '@components/Head.astro';
+import Header from '@components/Header.astro';
+import JsonLd from '@components/JsonLd.astro';
+import MobileActionBar from '@components/MobileActionBar.astro';
+import SkipToContent from '@components/SkipToContent.astro';
+import { type ActionBarConfig, type ContactInfo, siteData } from '@data/site-data';
+import { defaultLocale, type Locale } from '@i18n/index';
+import { resolveActionBar } from '@utils/actions';
+import { resolveLocaleAlternates, resolveSiteForLocale } from '@utils/i18n';
+import type { PersonReference, SchemaObject } from '@utils/jsonld';
+import {
+  buildBusinessSchema,
+  buildWebPageSchema,
+  buildWebSiteSchema,
+  mergeSchemas,
+  ref,
+  schemaIds,
+} from '@utils/jsonld';
+import type { SEOProps } from '@utils/seo';
+import { buildCanonicalUrl } from '@utils/seo';
+
+interface Props extends SEOProps {
+  /** Extra JSON-LD nodes to include in the `@graph` (breadcrumb, Article, FAQ, Person, etc.). */
+  extraSchemas?: SchemaObject[];
+  /**
+   * Replaces the auto-generated WebPage node with a custom one (e.g. from `buildContactPageSchema`,
+   * `buildAboutPageSchema`, or `buildProfilePageSchema`). Use when the page is semantically more
+   * specific than a plain WebPage.
+   */
+  webPageOverride?: SchemaObject;
+  /** Add `datePublished` to the default WebPage schema. */
+  webPageDatePublished?: string;
+  /** Add `dateModified` to the default WebPage schema. */
+  webPageDateModified?: string;
+  /** Add `reviewedBy` (a qualified reviewer) to the default WebPage schema. */
+  webPageReviewedBy?: PersonReference;
+  /** Absolute URL of the primary image on the page (e.g. blog hero image) — attached to WebPage. */
+  webPageImage?: string;
+  /**
+   * When true, the page node (default WebPage or `webPageOverride`) references
+   * `{pageUrl}/#breadcrumb` — caller must also emit a matching BreadcrumbList.
+   */
+  hasBreadcrumb?: boolean;
+  /** When set, WebPage declares this `@id` as its `mainEntity` (e.g. ProfilePage → Person). */
+  webPageMainEntityId?: string;
+  /** Let the page's first section run under the header instead of starting below it. */
+  fullBleed?: boolean;
+  /** Replaces `siteData.actionBar` on this page; `false` hides the bar. */
+  actionBar?: ActionBarConfig | false;
+  /** Whom the header's phone and the action bar reach on this page, such as one branch. */
+  contact?: ContactInfo;
+  /** Let search find this page. Detail pages mark their article instead. */
+  searchable?: boolean;
+}
+
+const {
+  title,
+  description,
+  extraSchemas = [],
+  webPageOverride,
+  webPageDatePublished,
+  webPageDateModified,
+  webPageReviewedBy,
+  webPageImage,
+  hasBreadcrumb = false,
+  webPageMainEntityId,
+  fullBleed = false,
+  searchable = false,
+  actionBar = siteData.actionBar,
+  contact = siteData.contact,
+  localeAlternates,
+  ...headProps
+} = Astro.props;
+
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const localizedSite = resolveSiteForLocale(currentLocale);
+const resolvedAlternates = resolveLocaleAlternates({
+  currentLocale,
+  pathname: Astro.url.pathname,
+  routePattern: Astro.routePattern,
+  localeAlternates,
+});
+
+const pageUrl = new URL(
+  headProps.canonicalUrl ??
+    buildCanonicalUrl(headProps.canonicalPath ?? Astro.url.pathname, siteData.url),
+).href;
+
+const webPageSchema = webPageOverride
+  ? {
+      ...webPageOverride,
+      ...(hasBreadcrumb &&
+        !('breadcrumb' in webPageOverride) && { breadcrumb: ref(schemaIds.breadcrumb(pageUrl)) }),
+    }
+  : buildWebPageSchema({
+      title,
+      description,
+      url: pageUrl,
+      site: localizedSite,
+      datePublished: webPageDatePublished,
+      dateModified: webPageDateModified,
+      reviewedBy: webPageReviewedBy,
+      image: webPageImage,
+      hasBreadcrumb,
+      mainEntityId: webPageMainEntityId,
+    });
+
+const barActions = actionBar
+  ? resolveActionBar(actionBar.actions, currentLocale, {
+      contact,
+      primaryAction: siteData.primaryAction,
+    })
+  : [];
+
+const schema = mergeSchemas(
+  buildBusinessSchema(localizedSite),
+  buildWebSiteSchema(localizedSite),
+  webPageSchema,
+  ...extraSchemas,
+);
+---
+
+<!doctype html>
+<html lang={currentLocale} data-action-bar={barActions.length > 0 ? 'on' : undefined}>
+  <head>
+    <Head
+      title={title}
+      description={description}
+      currentLocale={currentLocale}
+      localeAlternates={resolvedAlternates}
+      {...headProps}
+    />
+    <JsonLd schema={schema} />
+    <Analytics />
+  </head>
+  <body class="flex min-h-screen flex-col pb-action-bar">
+    <SkipToContent />
+    <Header localeAlternates={resolvedAlternates} contact={contact} />
+    <main
+      id="main-content"
+      class:list={['flex-1', fullBleed && '-mt-header']}
+      data-pagefind-body={searchable || undefined}
+    >
+      <slot />
+    </main>
+    <Footer />
+    {actionBar && barActions.length > 0 && (
+      <MobileActionBar actions={barActions} chatLauncher={actionBar.chatLauncher} />
+    )}
+    <ConsentBanner />
+    <script>
+      import { dropLeftoverDrafts } from '@utils/form-draft';
+
+      // `pageshow` also fires when the browser brings this page back from its history cache.
+      addEventListener('pageshow', dropLeftoverDrafts);
+    </script>
+  </body>
+</html>

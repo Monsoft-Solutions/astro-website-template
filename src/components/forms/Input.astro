@@ -1,0 +1,37 @@
+---
+import Field from '@components/forms/Field.astro';
+import { controlAttributes, type FieldProps } from '@utils/form-fields';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends FieldProps, Omit<HTMLAttributes<'input'>, keyof FieldProps> {}
+
+const {
+  form,
+  name,
+  label,
+  hint,
+  required,
+  requiredMessage,
+  id,
+  type = 'text',
+  class: className,
+  ...rest
+} = Astro.props;
+const describedBy = rest['aria-describedby'];
+const attributes = {
+  ...rest,
+  ...controlAttributes({ form, name, hint, required, id, describedBy }),
+};
+---
+
+<Field
+  fieldId={attributes.id}
+  label={label}
+  hint={hint}
+  required={required}
+  requiredMessage={requiredMessage}
+  minlength={rest.minlength}
+  maxlength={rest.maxlength}
+>
+  <input type={type} class:list={['control mt-2.5', className]} {...attributes} />
+</Field>

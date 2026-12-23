@@ -1,0 +1,42 @@
+---
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import SiteImage from '@components/SiteImage.astro';
+import type { HeroProps } from '@utils/section-types';
+
+/**
+ * The first screen of the homepage. The `title` and `intro` slots replace the props of the same
+ * part. With a picture the headline is smaller from `sm` up, so the picture starts above the fold.
+ */
+interface Props extends HeroProps {}
+
+const { title, description, primaryCta, secondaryCta, image } = Astro.props;
+---
+
+<section class="px-gutter pt-[clamp(2rem,3.2vw,3rem)] pb-section">
+  <div class="mx-auto max-w-page">
+    <h1
+      class:list={[
+        'ml-[-0.022em] leading-display tracking-display',
+        'text-display',
+        image && 'sm:text-display-photo',
+      ]}
+    >
+      <slot name="title">{title}</slot>
+    </h1>
+    <div class="pt-[clamp(2rem,4vw,3.75rem)]">
+      <slot name="intro">
+        <HeroIntro description={description} primaryCta={primaryCta} secondaryCta={secondaryCta} />
+      </slot>
+    </div>
+    {image && (
+      <SiteImage
+        src={image.src}
+        alt={image.alt}
+        width={image.width ?? 1920}
+        height={image.height ?? 1080}
+        class={`mt-stack aspect-4/3 h-auto w-full rounded-media object-cover sm:aspect-video ${image.class ?? ''}`}
+        priority
+      />
+    )}
+  </div>
+</section>

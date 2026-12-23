@@ -1,0 +1,50 @@
+---
+import FieldMessages from '@components/forms/FieldMessages.astro';
+import OptionalMarker from '@components/forms/OptionalMarker.astro';
+import { hintId } from '@utils/form-fields';
+
+/**
+ * Label, hint and error around one control. `Input`, `TextArea` and `Select` render it
+ * themselves; use it directly only to build a new control component, together with
+ * `controlAttributes()` from `@utils/form-fields`.
+ */
+interface Props {
+  /** `id` of the control, from `controlAttributes()`. */
+  fieldId: string;
+  label: string;
+  hint?: string;
+  required?: boolean;
+  requiredMessage?: string;
+  minlength?: number | string | null;
+  maxlength?: number | string | null;
+}
+
+const {
+  fieldId,
+  label,
+  hint,
+  required = false,
+  requiredMessage,
+  minlength,
+  maxlength,
+} = Astro.props;
+---
+
+<div>
+  <label for={fieldId} class="block text-label font-title">
+    {label}
+    {!required && <OptionalMarker />}
+  </label>
+  {hint && (
+    <p id={hintId(fieldId)} class="text-small">
+      {hint}
+    </p>
+  )}
+  <slot />
+  <FieldMessages
+    fieldId={fieldId}
+    required={requiredMessage}
+    minlength={minlength}
+    maxlength={maxlength}
+  />
+</div>

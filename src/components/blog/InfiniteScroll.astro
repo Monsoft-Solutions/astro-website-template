@@ -1,0 +1,64 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<div id="infinite-scroll-sentinel"></div>
+<div role="status">
+  <p id="infinite-scroll-loader" hidden class="mt-14">
+    {t.blog.loadingMore}
+  </p>
+</div>
+
+<script>
+  const pagination = document.getElementById('pagination');
+  const postList = document.querySelector('[data-post-list] > ul');
+  const sentinel = document.getElementById('infinite-scroll-sentinel');
+  const loader = document.getElementById('infinite-scroll-loader');
+
+  if (pagination && postList && sentinel && loader) {
+    const nextLink = pagination.querySelector<HTMLAnchorElement>('[data-next-page]');
+    let nextUrl = nextLink?.getAttribute('data-next-page') ?? null;
+
+    if (nextUrl) {
+      pagination.style.display = 'none';
+      let loading = false;
+
+      const observer = new IntersectionObserver(
+        async (entries) => {
+          if (entries[0]?.isIntersecting !== true || loading || !nextUrl) return;
+          loading = true;
+          loader.hidden = false;
+
+          try {
+            const res = await fetch(nextUrl);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newItems = doc.querySelectorAll('[data-post-list] > ul > *');
+            newItems.forEach((item) => postList.appendChild(document.adoptNode(item)));
+
+            const newNextLink = doc.querySelector<HTMLAnchorElement>('[data-next-page]');
+            nextUrl = newNextLink?.getAttribute('data-next-page') ?? null;
+
+            if (!nextUrl) {
+              observer.disconnect();
+              sentinel.remove();
+            }
+          } catch {
+            observer.disconnect();
+            pagination.style.display = '';
+            sentinel.remove();
+          } finally {
+            loader.hidden = true;
+            loading = false;
+          }
+        },
+        { rootMargin: '200px' },
+      );
+
+      observer.observe(sentinel);
+    }
+  }
+</script>

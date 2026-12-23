@@ -1,0 +1,77 @@
+---
+import type { CtaLink } from '@utils/section-types';
+
+/**
+ * One area of a page: a headline that says what the area is for, a short note beside the content,
+ * and the content in the slot (`Points`, `Rows`, `Story`, `Plans`, a form…).
+ */
+interface Props {
+  id?: string;
+  title?: string;
+  /** `page` for the areas of the homepage; `section` is the smaller size for inner pages. */
+  size?: 'page' | 'section';
+  note?: string;
+  links?: CtaLink[];
+  /** `wide` gives the content every column and puts the note above it. */
+  layout?: 'beside' | 'wide';
+  /** Lists of pages that search already finds on their own. */
+  searchable?: boolean;
+}
+
+const {
+  id,
+  title,
+  size = 'page',
+  note,
+  links = [],
+  layout = 'beside',
+  searchable = true,
+} = Astro.props;
+const wide = layout === 'wide';
+const hasSide = Boolean(note) || links.length > 0 || Astro.slots.has('side');
+---
+
+<section
+  id={id}
+  class="px-gutter py-section"
+  data-area
+  data-pagefind-ignore={searchable ? undefined : 'all'}
+>
+  <div class="mx-auto grid max-w-page grid-cols-12 content-start gap-x-gap">
+    {title && (
+      <h2
+        class:list={['col-span-full mb-stack split:col-span-11', size === 'page' && 'text-title']}
+      >
+        {title}
+      </h2>
+    )}
+    <slot name="lead" />
+    {hasSide && (
+      <div
+        class:list={[
+          'col-span-full grid content-start gap-5 [&>p]:max-w-[32em]',
+          wide
+            ? 'mb-stack gap-x-gap split:col-start-5 sm:grid-cols-2'
+            : 'mb-12 split:col-span-4 split:mb-0 split:pr-[12%]',
+        ]}
+      >
+        {note && <p>{note}</p>}
+        {links.length > 0 && (
+          <ul class="grid content-start gap-2">
+            {links.map(({ href, label }) => (
+              <li>
+                <a href={href}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <slot name="side" />
+      </div>
+    )}
+    {Astro.slots.has('default') && (
+      <div class:list={['col-span-full', !wide && 'split:col-start-5']}>
+        <slot />
+      </div>
+    )}
+  </div>
+</section>

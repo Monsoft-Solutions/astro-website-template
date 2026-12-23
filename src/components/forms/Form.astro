@@ -1,0 +1,44 @@
+---
+import FormAlert from '@components/forms/FormAlert.astro';
+import HoneypotField from '@components/forms/HoneypotField.astro';
+import { defaultLocale } from '@i18n/index';
+import { FORM_ID_FIELD, LOCALE_FIELD } from '@utils/form-status';
+
+/**
+ * POST form with its status alert, honeypot and hidden routing fields. Always POST:
+ * a GET form would put what the visitor typed into the URL.
+ */
+interface Props {
+  /** Unique on the page. Prefixes the control ids and is the `#fragment` handlers redirect to. */
+  id: string;
+  action: string;
+  class?: string;
+  /** Defaults to the catalog's `forms.success` / `forms.error`. */
+  successMessage?: string;
+  errorMessage?: string;
+}
+
+const { id, action, class: className, successMessage, errorMessage } = Astro.props;
+const locale = Astro.currentLocale ?? defaultLocale;
+---
+
+<form
+  id={id}
+  action={action}
+  method="POST"
+  class:list={['grid max-w-form gap-7', className]}
+  data-form
+>
+  <p data-announcer aria-live="assertive" class="sr-only"></p>
+  <FormAlert successMessage={successMessage} errorMessage={errorMessage} />
+  <input type="hidden" name={LOCALE_FIELD} value={locale} />
+  <input type="hidden" name={FORM_ID_FIELD} value={id} />
+  <HoneypotField form={id} />
+  <slot />
+</form>
+
+<script>
+  import { setupForm } from '@utils/form-client';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-form]')) setupForm(form);
+</script>

@@ -1,0 +1,42 @@
+---
+import { explainsPage } from '@explain/pages';
+
+/**
+ * Remembers which version the visitor chose, and writes it on `<html>` for the styles: Chromium
+ * does not always update `:root:has(:checked)` for content parsed after the radio was set. It
+ * stands before the page's content, which so never shows the wrong version, and after the whole
+ * header: a browser may paint while it runs, and half a header would move when the rest arrives.
+ * The answer to a form that was just sent is part of the example, so it shows whatever was chosen.
+ */
+const script = `(function(){
+  var KEY='explain-mode';
+  var example=document.getElementById('explain-mode-example');
+  var explain=document.getElementById('explain-mode-explain');
+  function apply(){
+    document.documentElement.dataset.explainMode=example.checked?'example':'explain';
+  }
+  function restore(){
+    var saved;
+    try{saved=localStorage.getItem(KEY);}catch(_){}
+    var answered=/[?&]status=/.test(location.search);
+    (answered||saved==='example'?example:explain).checked=true;
+    apply();
+  }
+  function save(){
+    apply();
+    try{localStorage.setItem(KEY,example.checked?'example':'explain');}catch(_){}
+  }
+  restore();
+  example.addEventListener('change',save);
+  explain.addEventListener('change',save);
+  addEventListener('pageshow',function(event){if(event.persisted)restore();});
+  document.addEventListener('click',function(event){
+    if(!event.target.closest('[data-explain-show]')) return;
+    example.checked=true;
+    save();
+    example.focus({preventScroll:true});
+  });
+})();`;
+---
+
+{explainsPage(Astro) && <script is:inline set:html={script} />}

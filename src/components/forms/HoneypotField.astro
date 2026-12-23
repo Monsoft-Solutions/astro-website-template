@@ -1,0 +1,21 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { HONEYPOT_FIELD } from '@utils/form-status';
+
+interface Props {
+  /** `id` of the `<Form>` around it. */
+  form: string;
+}
+
+const id = `${Astro.props.form}-${HONEYPOT_FIELD}`;
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<div
+  aria-hidden="true"
+  class="absolute h-0 w-0 overflow-hidden opacity-0"
+  style="position:absolute;left:-10000px;"
+>
+  <label for={id}>{t.forms.honeypot}</label>
+  <input id={id} name={HONEYPOT_FIELD} type="text" tabindex="-1" autocomplete="off" />
+</div>

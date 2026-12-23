@@ -1,0 +1,21 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+const chatLauncher = Astro.url.pathname.includes('chat');
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<BaseLayout
+  title="Action bar"
+  description="Test page"
+  noindex
+  actionBar={{ actions: ['call', 'book', 'message'], chatLauncher }}
+>
+  <section class="px-gutter py-section">
+    <h1>Action bar</h1>
+    <p class="mt-[120vh]">
+      <a href="#main-content">{t.nav.home}</a>
+    </p>
+  </section>
+</BaseLayout>

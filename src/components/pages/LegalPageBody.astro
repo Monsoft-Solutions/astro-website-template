@@ -1,0 +1,86 @@
+---
+import TableOfContents from '@components/blog/TableOfContents.astro';
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { legalDocument } from '@data/legal-content';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { slugify } from '@utils/blog';
+import { formatDate, getLocalizedPath } from '@utils/i18n';
+import { buildBreadcrumbSchema } from '@utils/jsonld';
+
+/** The privacy policy or the terms. Their text is in `src/data/legal-content.ts`. */
+interface Props {
+  locale: Locale;
+  document: 'privacy' | 'terms';
+}
+
+const { locale, document } = Astro.props;
+const t = useTranslations(locale);
+const { content, language } = legalDocument(document, locale);
+const { heading, description, lastUpdated } = t.pages[document];
+const contentLang = language === locale ? undefined : language;
+const sections = content.sections.map((section) => ({
+  ...section,
+  id: section.id ?? slugify(section.heading),
+}));
+
+const pagePath = getLocalizedPath(`/${document}/`, locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const breadcrumb = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: heading, url: pageUrl },
+  ],
+  pageUrl,
+);
+---
+
+<BaseLayout
+  title={heading}
+  description={description(siteData.name)}
+  webPageDateModified={content.lastUpdated}
+  hasBreadcrumb
+  extraSchemas={[breadcrumb]}
+>
+  <PageHeading
+    title={heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: heading }]}
+  >
+    <Explain slot="title" note={`${document}Title`}>
+      {heading}
+    </Explain>
+    <Explain slot="intro" note={`${document}Intro`}>
+      <HeroIntro description={description(siteData.name)}>
+        <p class="mt-9">
+          <time datetime={content.lastUpdated}>
+            {lastUpdated(formatDate(new Date(content.lastUpdated), locale))}
+          </time>
+        </p>
+      </HeroIntro>
+    </Explain>
+  </PageHeading>
+  <Area>
+    <div slot="side" class="split:sticky split:top-[calc(var(--spacing-header)+2rem)]">
+      <TableOfContents
+        headings={sections.map(({ id, heading: text }) => ({ depth: 2, slug: id, text }))}
+        lang={contentLang}
+      />
+    </div>
+    <div class="prose max-w-reading" lang={contentLang}>
+      <p>{content.intro}</p>
+      {sections.map((section) => (
+        <section>
+          <h2 id={section.id}>{section.heading}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </section>
+      ))}
+    </div>
+  </Area>
+</BaseLayout>

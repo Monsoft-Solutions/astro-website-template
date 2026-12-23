@@ -1,0 +1,207 @@
+---
+import LocationCard from '@components/locations/LocationCard.astro';
+import Area from '@components/sections/Area.astro';
+import CollectionBand from '@components/sections/CollectionBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Rows from '@components/sections/Rows.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { primaryActionLink } from '@utils/actions';
+import { getOrderedEntries, resolveServicesForLocale } from '@utils/collections';
+import { addressLines, mapsHref, phoneHref, phoneLabel } from '@utils/contact';
+import { isEnabled } from '@utils/features';
+import {
+  entryPath,
+  entrySlug,
+  getEntryLocaleAlternates,
+  getLocalizedPath,
+  localeOgPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBreadcrumbSchema, buildLocationSchema } from '@utils/jsonld';
+import { openingHoursRows } from '@utils/opening-hours';
+import { buildOgImageUrl } from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  entry: CollectionEntry<'locations'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+const t = useTranslations(locale);
+const { name, description, address, phone, email, openingHours, geo, image, businessType } =
+  entry.data;
+const { Content } = await render(entry);
+
+const homePath = getLocalizedPath('/', locale);
+// The header and action bar must dial this branch, not the main number.
+const contact = phone
+  ? { ...siteData.contact, phone, phoneDisplay: entry.data.phoneDisplay }
+  : siteData.contact;
+const action = primaryActionLink(locale);
+const listPath = getLocalizedPath('/locations/', locale);
+const pageUrl = `${siteData.url}${entryPath('locations', entry)}`;
+const mapUrl = entry.data.mapUrl ?? mapsHref(siteData.name, address);
+const hours = openingHoursRows(openingHours, locale);
+
+const servicePages = isEnabled('services');
+const entries = await resolveServicesForLocale(entry.data.services, locale);
+const services = entries.map((service) => ({
+  name: service.data.name,
+  summary: service.data.summary ?? service.data.description,
+  path: servicePages ? entryPath('services', service) : undefined,
+}));
+
+const allLocations = await getOrderedEntries('locations', locale);
+const others = allLocations.filter(({ id }) => id !== entry.id).slice(0, 3);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${homePath}` },
+    { name: t.nav.locations, url: `${siteData.url}${listPath}` },
+    { name, url: pageUrl },
+  ],
+  pageUrl,
+);
+const locationSchema = buildLocationSchema({
+  name: name.includes(siteData.name) ? name : `${siteData.name} ${name}`,
+  description,
+  url: pageUrl,
+  site: resolveSiteForLocale(locale),
+  address,
+  phone,
+  email,
+  openingHours,
+  geo,
+  mapUrl,
+  image: image ? buildOgImageUrl(image, siteData.url) : undefined,
+  type: businessType,
+  services: services.map((service) => ({
+    name: service.name,
+    url: service.path && `${siteData.url}${service.path}`,
+  })),
+});
+---
+
+<BaseLayout
+  title={name}
+  description={description}
+  webPageDateModified={entry.data.updatedDate?.toISOString()}
+  hasBreadcrumb
+  contact={contact}
+  localeAlternates={await getEntryLocaleAlternates('locations', entry)}
+  extraSchemas={[breadcrumbSchema, locationSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, `locations/${entrySlug(entry)}`), siteData.url)}
+>
+  <article data-pagefind-body>
+    <PageHeading
+      title={name}
+      breadcrumbs={[
+        { label: t.nav.home, href: homePath },
+        { label: t.nav.locations, href: listPath },
+        { label: name },
+      ]}
+    >
+      <Explain slot="title" note="locationTitle">
+        {name}
+      </Explain>
+      <Explain slot="intro" note="locationIntro">
+        <HeroIntro description={description} primaryCta={action} />
+      </Explain>
+    </PageHeading>
+
+    {image && <WidePhoto image={{ src: image, alt: '' }} underHeading />}
+
+    <Explain note="locationVisit">
+      <Area title={t.pages.locations.visit} size="section">
+        <address slot="side" class="grid justify-items-start gap-2">
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer">
+            {t.pages.locations.directions}
+            <span class="sr-only">{t.a11y.newTab}</span>
+          </a>
+          {phone && <a href={phoneHref(phone)}>{phoneLabel(entry.data)}</a>}
+          {email && (
+            <a href={`mailto:${email}`} class="wrap-anywhere">
+              {email}
+            </a>
+          )}
+        </address>
+        <div class="grid gap-x-gap gap-y-11 sm:grid-cols-2">
+          <section>
+            <h3>{t.pages.contact.address}</h3>
+            <address class="mt-1.5">
+              {addressLines({ address }).map((line) => (
+                <span class="block">{line}</span>
+              ))}
+            </address>
+          </section>
+          {hours.length > 0 && (
+            <section>
+              <h3>{t.pages.locations.hours}</h3>
+              <dl class="mt-1.5">
+                {hours.map((row) => (
+                  <div class="flex flex-wrap gap-x-1">
+                    <dt class="first-letter:uppercase">{row.days}:</dt>
+                    <dd>
+                      {row.hours.length > 0 ? row.hours.join(', ') : t.pages.locations.closed}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </div>
+      </Area>
+    </Explain>
+
+    {entry.body?.trim() && (
+      <Explain note="locationText">
+        <Area>
+          <div class="prose max-w-reading">
+            <Content />
+          </div>
+        </Area>
+      </Explain>
+    )}
+
+    {services.length > 0 && (
+      <Explain note="locationServices">
+        <Area
+          title={t.pages.locations.services}
+          size="section"
+          links={
+            servicePages
+              ? [{ href: getLocalizedPath('/services/', locale), label: t.pages.home.services.all }]
+              : []
+          }
+        >
+          <Rows
+            items={services.map((service) => ({
+              title: service.name,
+              description: service.summary,
+              href: service.path,
+            }))}
+          />
+        </Area>
+      </Explain>
+    )}
+  </article>
+
+  {others.length > 0 && (
+    <Explain note="locationOthers">
+      <CollectionBand
+        title={t.pages.locations.others}
+        link={{ href: listPath, label: t.pages.home.locations.all }}
+      >
+        {others.map((location) => (
+          <LocationCard location={location} />
+        ))}
+      </CollectionBand>
+    </Explain>
+  )}
+</BaseLayout>

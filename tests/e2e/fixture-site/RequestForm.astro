@@ -1,0 +1,35 @@
+---
+import Checkbox from '@components/forms/Checkbox.astro';
+import Form from '@components/forms/Form.astro';
+import Input from '@components/forms/Input.astro';
+import Select from '@components/forms/Select.astro';
+import SubmitButton from '@components/forms/SubmitButton.astro';
+import TextArea from '@components/forms/TextArea.astro';
+import TurnstileWidget from '@components/forms/TurnstileWidget.astro';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<Form id={id} action="/api/e2e-request">
+  <Input form={id} name="email" type="email" label="Email" hint="Email hint" required />
+  <Select form={id} name="outcome" label="Outcome" hint="Outcome hint" required>
+    <option value="">Choose</option>
+    <option value="send">Send</option>
+    <option value="fail">Fail</option>
+    <option value="crash">Crash</option>
+  </Select>
+  <TextArea form={id} name="details" label="Details" hint="Details hint" minlength={10} />
+  {['News', 'Events'].map((topic) => (
+    <Checkbox form={id} id={`${id}-${topic}`} name="topic" value={topic} label={topic} />
+  ))}
+  {['Basic', 'Full'].map((plan) => (
+    <Input form={id} id={`${id}-${plan}`} type="radio" name="plan" value={plan} label={plan} />
+  ))}
+  <Checkbox form={id} name="terms" label="Terms" hint="Terms hint" required />
+  <TurnstileWidget />
+  <SubmitButton>Request</SubmitButton>
+</Form>

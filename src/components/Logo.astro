@@ -1,0 +1,39 @@
+---
+import { siteData, type Surface } from '@data/site-data';
+
+/** `siteData.logo.header` when set, else the name as text, the short one if there is one. */
+interface Props {
+  surface: Surface;
+  /** `eager` in the header, which is always in view. */
+  loading?: 'eager' | 'lazy';
+  /** Sets the picture's height; the width follows. */
+  imageClass?: string;
+}
+
+const { surface, loading = 'lazy', imageClass = 'h-9' } = Astro.props;
+const image = siteData.logo.header;
+const showName = !image?.includesName;
+---
+
+<span class="flex min-w-0 items-center gap-2.5">
+  {image && (
+    <img
+      src={surface === 'inverse' ? (image.srcInverse ?? image.src) : image.src}
+      alt={showName ? '' : siteData.name}
+      width={image.width}
+      height={image.height}
+      loading={loading}
+      data-pagefind-ignore="all"
+      class:list={[
+        'w-auto max-w-full object-contain object-left',
+        showName && 'shrink-0',
+        imageClass,
+      ]}
+    />
+  )}
+  {showName && (
+    <span class="line-clamp-2 min-w-0 font-heading text-brand font-bold break-words text-ink xl:max-w-72">
+      {siteData.shortName ?? siteData.name}
+    </span>
+  )}
+</span>

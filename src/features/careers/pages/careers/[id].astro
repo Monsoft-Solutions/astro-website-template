@@ -1,0 +1,16 @@
+---
+import CareerDetailPage from '@components/careers/CareerDetailPage.astro';
+import { defaultLocale } from '@i18n/index';
+import { entrySlug } from '@utils/i18n';
+import { getOpenJobs } from '@utils/jobs';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const jobs = await getOpenJobs(defaultLocale);
+  return jobs.map((job) => ({ params: { id: entrySlug(job) }, props: { job } }));
+}) satisfies GetStaticPaths;
+
+const { job } = Astro.props;
+---
+
+<CareerDetailPage job={job} locale={defaultLocale} />

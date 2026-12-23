@@ -1,0 +1,21 @@
+---
+import Button from '@components/Button.astro';
+import Area from '@components/sections/Area.astro';
+import type { CtaBandProps } from '@utils/section-types';
+
+/** The last thing on a page: one sentence and what to do next. */
+interface Props extends CtaBandProps {}
+
+const { title, description, primaryCta, secondaryCta } = Astro.props;
+---
+
+<Area title={title} note={description} size="section">
+  <div class="flex flex-wrap items-start gap-x-8 gap-y-3">
+    <Button href={primaryCta.href}>{primaryCta.label}</Button>
+    {secondaryCta && (
+      <Button variant="quiet" href={secondaryCta.href}>
+        {secondaryCta.label}
+      </Button>
+    )}
+  </div>
+</Area>

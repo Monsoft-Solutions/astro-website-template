@@ -1,0 +1,33 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { errorId } from '@utils/form-fields';
+import type { FieldErrorCode } from '@utils/form-status';
+
+/** The empty error element `form-client` fills in (always rendered so `aria-describedby` resolves). */
+interface Props {
+  /** `id` of the control this message is about. */
+  fieldId: string;
+  /** What to say when the field is empty. */
+  required?: string;
+  minlength?: number | string | null;
+  maxlength?: number | string | null;
+}
+
+const { fieldId, required, minlength, maxlength } = Astro.props;
+const { fieldErrors } = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale).forms;
+
+const messages: Record<FieldErrorCode, string> = {
+  required: required ?? fieldErrors.required,
+  email: fieldErrors.email,
+  tooShort: minlength ? fieldErrors.tooShort(Number(minlength)) : fieldErrors.invalid,
+  tooLong: maxlength ? fieldErrors.tooLong(Number(maxlength)) : fieldErrors.invalid,
+  invalid: fieldErrors.invalid,
+};
+---
+
+<p
+  hidden
+  id={errorId(fieldId)}
+  data-messages={JSON.stringify(messages)}
+  class="mt-2 text-small font-title text-error"
+></p>

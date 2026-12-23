@@ -1,0 +1,37 @@
+---
+import Area from '@components/sections/Area.astro';
+import SiteImage from '@components/SiteImage.astro';
+import type { LogoCloudProps } from '@utils/section-types';
+
+/** Logos of customers or partners who agreed to be named. */
+interface Props extends LogoCloudProps {}
+
+const { title, note, logos } = Astro.props;
+---
+
+<Area title={title} note={note} size="section">
+  <ul class="flex flex-wrap items-center gap-x-12 gap-y-8">
+    {logos.map(({ name, src, href, width, height }) => {
+      const picture = (
+        <SiteImage
+          src={src}
+          alt={name}
+          width={width}
+          height={height}
+          class="h-10 w-auto object-contain"
+        />
+      );
+      return (
+        <li>
+          {href ? (
+            <a href={href} class="block" rel="noopener noreferrer" target="_blank">
+              {picture}
+            </a>
+          ) : (
+            picture
+          )}
+        </li>
+      );
+    })}
+  </ul>
+</Area>

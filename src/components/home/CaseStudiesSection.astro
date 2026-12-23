@@ -1,0 +1,59 @@
+---
+import CaseStudyStory from '@components/case-studies/CaseStudyStory.astro';
+import Area from '@components/sections/Area.astro';
+import Rows from '@components/sections/Rows.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getCaseStudies } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import { entryPath, getLocalizedPath } from '@utils/i18n';
+
+/**
+ * The newest case study with a `story` is told on the page itself, with its picture below when it
+ * has one. Without any, the three newest are listed.
+ */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, all } = useTranslations(locale).pages.home.caseStudies;
+const { studies, told } = isEnabled('caseStudies')
+  ? await getCaseStudies(locale)
+  : { studies: [], told: undefined };
+const list = { href: getLocalizedPath('/case-studies/', locale), label: all };
+---
+
+{told && (
+  <>
+    <Explain note="work">
+      <CaseStudyStory
+        id="work"
+        study={told}
+        locale={locale}
+        links={studies.length > 1 ? [list] : []}
+      />
+    </Explain>
+    {told.data.image && (
+      <WidePhoto
+        image={{ src: told.data.image, alt: told.data.imageAlt ?? '' }}
+        class="pb-section"
+      />
+    )}
+  </>
+)}
+{!told && studies.length > 0 && (
+  <Explain note="work">
+    <Area id="work" title={heading} links={[list]}>
+      <Rows
+        size="small"
+        items={studies.slice(0, 3).map((study) => ({
+          title: study.data.title,
+          description: study.data.description,
+          href: entryPath('caseStudies', study),
+        }))}
+      />
+    </Area>
+  </Explain>
+)}

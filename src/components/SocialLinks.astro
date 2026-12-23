@@ -1,0 +1,40 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+/** Where to find one person: the profiles from their entry, and their email. */
+interface Props {
+  social?: { twitter?: string; github?: string; linkedin?: string; website?: string };
+  email?: string;
+}
+
+const { social = {}, email } = Astro.props;
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale).social;
+const profiles = (['twitter', 'linkedin', 'github', 'website'] as const).flatMap((name) => {
+  const href = social[name];
+  return href ? { href, label: t[name] } : [];
+});
+---
+
+{(email || profiles.length > 0) && (
+  <ul class="mt-2 flex flex-wrap gap-x-5 text-small">
+    {email && (
+      <li>
+        <a href={`mailto:${email}`} class="inline-flex min-h-10 items-center">
+          {t.email}
+        </a>
+      </li>
+    )}
+    {profiles.map(({ href, label }) => (
+      <li>
+        <a
+          href={href}
+          class="inline-flex min-h-10 items-center"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {label}
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

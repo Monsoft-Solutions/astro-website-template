@@ -1,0 +1,203 @@
+---
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Testimonials from '@components/sections/Testimonials.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { contactLink, primaryActionLink } from '@utils/actions';
+import { getOrderedEntries } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import {
+  entryPath,
+  formatDate,
+  getEntryLocaleAlternates,
+  getLocalizedPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBlogPostingSchema, buildBreadcrumbSchema } from '@utils/jsonld';
+import { buildCanonicalUrl, buildOgImageUrl } from '@utils/seo';
+import { type CollectionEntry, getEntry, render } from 'astro:content';
+
+interface Props {
+  entry: CollectionEntry<'caseStudies'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const {
+  title,
+  description,
+  client,
+  industry,
+  services,
+  image,
+  pubDate,
+  updatedDate,
+  results,
+  testimonial,
+  tags,
+  noindex,
+  ogImage,
+  ogImageAlt: socialImageAlt = title,
+} = entry.data;
+
+const { Content } = await render(entry);
+
+const pagePath = entryPath('caseStudies', entry);
+const pageUrl = buildCanonicalUrl(pagePath, siteData.url);
+const heroImage = image ? buildOgImageUrl(image, siteData.url) : undefined;
+const socialPath = ogImage ?? siteData.defaultOgImage;
+const socialImage = buildOgImageUrl(socialPath, siteData.url);
+
+const publishedIso = pubDate.toISOString();
+const modifiedIso = updatedDate?.toISOString();
+
+const servicePages = isEnabled('services') ? await getOrderedEntries('services', locale) : [];
+
+const linkedTestimonial = testimonial ? await getEntry(testimonial) : undefined;
+
+const localeAlternates = await getEntryLocaleAlternates('caseStudies', entry);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    {
+      name: t.nav.caseStudies,
+      url: `${siteData.url}${getLocalizedPath('/case-studies/', locale)}`,
+    },
+    { name: title, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const articleSchema = buildBlogPostingSchema({
+  title,
+  description,
+  url: pageUrl,
+  site: localizedSite,
+  datePublished: publishedIso,
+  dateModified: modifiedIso,
+  image: heroImage,
+  articleSection: 'Case Studies',
+});
+
+const dateLabel = formatDate(pubDate, locale);
+const updatedLabel = updatedDate ? formatDate(updatedDate, locale) : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType="article"
+  ogImage={socialImage}
+  ogImageAlt={socialImageAlt}
+  noindex={noindex}
+  publishedTime={publishedIso}
+  modifiedTime={modifiedIso}
+  articleSection="Case Studies"
+  articleTags={tags}
+  webPageDatePublished={publishedIso}
+  webPageDateModified={modifiedIso}
+  webPageImage={heroImage}
+  hasBreadcrumb
+  localeAlternates={localeAlternates}
+  extraSchemas={[breadcrumbSchema, articleSchema]}
+>
+  <article data-pagefind-body>
+    <PageHeading
+      title={title}
+      breadcrumbs={[
+        { label: t.nav.home, href: getLocalizedPath('/', locale) },
+        { label: t.nav.caseStudies, href: getLocalizedPath('/case-studies/', locale) },
+        { label: title },
+      ]}
+    >
+      <Explain slot="title" note="caseStudyTitle">
+        {title}
+      </Explain>
+      <Explain slot="intro" note="caseStudyIntro">
+        <HeroIntro description={description} />
+      </Explain>
+    </PageHeading>
+
+    {image && <WidePhoto image={{ src: image, alt: socialImageAlt }} underHeading />}
+
+    <Area>
+      <Explain slot="side" note="caseStudyText">
+        <div class="grid gap-4">
+          <div>
+            <p class="font-title">{client}</p>
+            {industry && <p>{industry}</p>}
+          </div>
+          {services.length > 0 && (
+            <div>
+              <p class="font-title">{t.nav.services}</p>
+              <ul>
+                {services.map((service) => {
+                  const page = servicePages.find(({ data }) => data.name === service);
+                  return (
+                    <li>{page ? <a href={entryPath('services', page)}>{service}</a> : service}</li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          <p class="text-small">
+            <time datetime={publishedIso}>{dateLabel}</time>
+            {updatedLabel && <span class="block">{t.blog.updatedOn(updatedLabel)}</span>}
+          </p>
+        </div>
+      </Explain>
+
+      <div class="grid max-w-reading gap-stack">
+        {results.length > 0 && (
+          <dl class="grid gap-x-gap gap-y-8 sm:grid-cols-3">
+            {results.map((r) => (
+              <div class="flex flex-col">
+                <dt class="font-title">{r.metric}</dt>
+                <dd class="order-first text-heading leading-none font-title tracking-title">
+                  {r.value}
+                </dd>
+                {r.label && <dd class="text-small">{r.label}</dd>}
+              </div>
+            ))}
+          </dl>
+        )}
+        <div class="prose">
+          <Content />
+        </div>
+      </div>
+    </Area>
+  </article>
+
+  {linkedTestimonial && (
+    <Explain note="testimonials">
+      <Testimonials
+        testimonials={[
+          {
+            quote: linkedTestimonial.data.quote,
+            name: linkedTestimonial.data.name,
+            role: linkedTestimonial.data.role,
+            company: linkedTestimonial.data.company,
+            avatarUrl: linkedTestimonial.data.avatar,
+          },
+        ]}
+      />
+    </Explain>
+  )}
+  <Explain note="closing">
+    <CtaBand
+      title={t.pages.caseStudies.closing}
+      description={t.pages.services.ctaDescription}
+      primaryCta={primaryActionLink(locale) ?? contactLink(locale)}
+    />
+  </Explain>
+</BaseLayout>

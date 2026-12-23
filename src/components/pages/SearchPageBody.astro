@@ -1,0 +1,172 @@
+---
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getLocalizedPath } from '@utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+// Drawn by Pagefind in the browser: https://pagefind.app/docs/components/results/
+const resultTemplate = `<li class="flex items-start justify-between gap-gap" data-search-result>
+  <div class="min-w-0">
+    <h2 class="text-subheading">
+      <a class="no-underline hover:underline" href="{{ meta.url | default(url) | safeUrl }}">{{ meta.title }}</a>
+    </h2>
+    <p class="mt-2">{{+ excerpt +}}</p>
+  </div>
+  {{#if meta.image}}
+  <img class="aspect-4/3 w-24 shrink-0 rounded-media object-cover sm:w-36" src="{{ meta.image | resolveUrl(meta.url | default(url)) }}" alt="" />
+  {{/if}}
+</li>`;
+/** Holds the place of a result until it is loaded. */
+const placeholderTemplate = '<li class="min-h-24" aria-hidden="true"></li>';
+---
+
+<BaseLayout title={t.nav.search} description={t.pages.search.description} noindex>
+  <PageHeading
+    title={t.pages.search.heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.search },
+    ]}
+  >
+    <Explain slot="title" note="searchTitle">
+      {t.pages.search.heading}
+    </Explain>
+    <Fragment slot="intro">
+      <Explain note="searchIntro">
+        <HeroIntro description={t.pages.search.intro} />
+      </Explain>
+      <div class="mt-9 grid grid-cols-12 gap-x-gap">
+        <div class="col-span-full split:col-start-5">
+          <noscript>
+            <p>{t.pages.search.noScript}</p>
+          </noscript>
+          <div id="site-search" class="max-w-reading">
+            <pagefind-config bundle-path="/pagefind/"></pagefind-config>
+            {/* A space keeps Pagefind from adding a placeholder, which reads like something typed. */}
+            <pagefind-input placeholder=" "></pagefind-input>
+            <pagefind-summary></pagefind-summary>
+            <p id="search-nothing" hidden>
+              {t.pages.search.nothing}
+              <a href={getLocalizedPath('/contact/', locale)}>{t.pages.search.askUs}</a>
+            </p>
+            <pagefind-results>
+              <script is:inline type="text/pagefind-template" set:html={resultTemplate} />
+              <script
+                is:inline
+                type="text/pagefind-template"
+                data-template="placeholder"
+                set:html={placeholderTemplate}
+              />
+            </pagefind-results>
+          </div>
+          {/* A link with a query fills the page after it is drawn; this keeps the footer from jumping. */}
+          <script is:inline>
+            if (new URLSearchParams(location.search).get('q')?.trim()) {
+              document.getElementById('site-search').style.minHeight = '60vh';
+            }
+          </script>
+          <p id="search-unavailable" hidden>
+            {t.pages.search.unavailable}
+          </p>
+        </div>
+      </div>
+    </Fragment>
+  </PageHeading>
+</BaseLayout>
+
+<style is:global>
+  /* Pagefind's components reset their styles; these variables are their theming API. */
+  #site-search {
+    /* Pagefind draws its box and a line under it after the page has loaded. */
+    min-height: calc(var(--spacing-control) + 1.25rem);
+    --pf-font: var(--font-sans);
+    --pf-text: var(--color-ink);
+    --pf-text-muted: var(--color-ink);
+    --pf-text-secondary: var(--color-link-hover);
+    --pf-background: var(--color-surface);
+    --pf-hover: transparent;
+    --pf-border: var(--color-line);
+    --pf-outline-focus: var(--color-focus);
+    --pf-input-height: var(--spacing-control);
+    --pf-input-font-size: var(--text-control);
+    --pf-summary-font-size: var(--text-body);
+    --pf-border-radius: var(--radius-control);
+    --pf-results-gap: clamp(2.5rem, 4vw, 3.5rem);
+  }
+
+  /* The id three times, because Pagefind's own rules are written to beat any class. */
+  #site-search#site-search#site-search input.pf-input {
+    border-width: 2px;
+  }
+
+  #site-search#site-search#site-search button.pf-input-clear {
+    font-family: var(--font-sans);
+    padding-inline: 1rem;
+    font-size: var(--text-small);
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* What our template draws reads the site's own styles again. */
+  #site-search pagefind-results {
+    font: inherit;
+    color: inherit;
+  }
+
+  #site-search pagefind-summary:not(:empty) {
+    margin-top: 1.25rem;
+  }
+
+  #site-search pagefind-results:has(li) {
+    margin-top: var(--spacing-stack);
+  }
+
+  #site-search mark {
+    background: none;
+    color: inherit;
+    font-weight: 700;
+  }
+</style>
+
+<script is:inline type="module">
+  const search = document.getElementById('site-search');
+  const nothing = document.getElementById('search-nothing');
+  const unavailable = document.getElementById('search-unavailable');
+  const fail = () => {
+    search.hidden = true;
+    unavailable.hidden = false;
+  };
+
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.href = '/pagefind/pagefind-component-ui.css';
+  document.head.appendChild(stylesheet);
+
+  try {
+    // A classic script with no exports: it registers the elements and sets the global.
+    await import('/pagefind/pagefind-component-ui.js');
+    const instance = window.PagefindComponents.getInstanceManager().getInstance('default');
+    instance.on('error', fail);
+    let term = '';
+    instance.on('search', (value) => {
+      term = value;
+    });
+    instance.on('results', ({ results }) => {
+      nothing.hidden = !term || results.length > 0;
+    });
+    const query = new URLSearchParams(window.location.search).get('q')?.trim();
+    if (query) instance.triggerSearch(query);
+  } catch {
+    fail();
+  }
+</script>

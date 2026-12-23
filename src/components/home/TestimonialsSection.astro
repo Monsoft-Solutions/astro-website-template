@@ -1,0 +1,30 @@
+---
+import Testimonials from '@components/sections/Testimonials.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getCollectionForLocale } from '@utils/i18n';
+
+/** Entries of the `testimonials` collection marked `featured`. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const featured = await getCollectionForLocale('testimonials', locale, ({ data }) => data.featured);
+const testimonials = featured.slice(0, 4).map(({ data }) => ({
+  quote: data.quote,
+  name: data.name,
+  role: data.role,
+  company: data.company,
+  avatarUrl: data.avatar,
+}));
+---
+
+{testimonials.length > 0 && (
+  <Explain note="testimonials">
+    <Testimonials
+      title={useTranslations(locale).pages.home.testimonials.heading}
+      testimonials={testimonials}
+    />
+  </Explain>
+)}

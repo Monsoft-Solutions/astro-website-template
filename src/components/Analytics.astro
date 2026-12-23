@@ -1,0 +1,31 @@
+---
+import { CONSENT_STORAGE_KEY, gaMeasurementId } from '@utils/analytics';
+
+/**
+ * gtag.js is requested only once the visitor has accepted: with Consent Mode alone it
+ * would load, and send cookieless hits, before the choice and after "Decline".
+ */
+const initScript = `(function(){
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+gtag('consent', 'default', {ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+var id = ${JSON.stringify(gaMeasurementId)};
+var loaded = false;
+window.setAnalyticsConsent = function (granted) {
+  window['ga-disable-' + id] = !granted;
+  gtag('consent', 'update', {analytics_storage: granted ? 'granted' : 'denied'});
+  if (!granted || loaded) return;
+  loaded = true;
+  gtag('js', new Date());
+  gtag('config', id);
+  var script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.appendChild(script);
+};
+try { if (localStorage.getItem(${JSON.stringify(CONSENT_STORAGE_KEY)}) === 'accepted') window.setAnalyticsConsent(true); } catch (_) {}
+})();`;
+---
+
+{gaMeasurementId && <script is:inline set:html={initScript} />}

@@ -1,0 +1,29 @@
+---
+import type { FaqAccordionProps } from '@utils/section-types';
+
+/** Questions that open in place. Emit `buildFAQSchema` from the page, not from here. */
+interface Props extends FaqAccordionProps {}
+
+const { groups, heading: GroupHeading = 'h2', openFirst = false } = Astro.props;
+---
+
+<div class="grid gap-stack">
+  {groups.map(({ category, items }, group) => (
+    <section>
+      {category && <GroupHeading class="mb-6 text-subheading">{category}</GroupHeading>}
+      <ul class="border-b-2 border-line">
+        {items.map(({ question, answer }, index) => (
+          <li>
+            <details
+              class="disclosure border-t-2 border-line"
+              open={openFirst && group === 0 && index === 0}
+            >
+              <summary class="py-5.5 text-subheading font-title">{question}</summary>
+              <div class="max-w-[38em] pr-12 pb-7">{answer}</div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

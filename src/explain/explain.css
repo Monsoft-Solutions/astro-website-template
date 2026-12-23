@@ -1,0 +1,337 @@
+/*
+ * Both versions share one grid cell, which is as tall as the taller one, so nothing below moves.
+ * One edge sweeps across: left of it is the example, right of it the explanation.
+ */
+:root {
+  --sweep-time: 620ms;
+  --sweep: var(--sweep-time) cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.explain-swap {
+  display: grid;
+  /* The edge starts and ends at the sides of the window, not of the text. */
+  --bleed: min(-1 * var(--spacing-gutter), (var(--container-page) - 100vw) / 2);
+  --gone: calc(100% - var(--bleed));
+}
+
+[data-explain-area] {
+  --bleed: 0px;
+  grid-template-rows: repeat(3, auto) 1fr;
+}
+
+:is([data-site-header], footer) .explain-swap {
+  --bleed: -0.5rem;
+}
+
+.explain-swap > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition:
+    clip-path var(--sweep),
+    visibility 0s;
+}
+
+.explain-swap > .btn,
+.explain-swap > * > .btn {
+  width: 100%;
+}
+
+[data-site-header] .explain-swap {
+  flex: none;
+}
+
+[data-site-header] .explain-swap .btn {
+  white-space: nowrap;
+}
+
+/* Headline, note and content share rows, so each piece is replaced where it stood. */
+[data-explain-area] > *,
+[data-explain-area] > * > [data-area],
+[data-explain-area] > * > [data-area] > div {
+  display: grid;
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
+  align-content: start;
+}
+
+/* As a grid item, a centered box is as wide as its content unless told otherwise. */
+[data-explain-area] > * > [data-area] > div {
+  width: 100%;
+}
+
+/*
+ * On a phone, content without a note above it starts where the other version's note does. Where it
+ * is the taller one, only the last row grows: that adds space below, not between note and content.
+ */
+[data-explain-area] > * > [data-area] > div > :only-child {
+  grid-row: 1 / -1;
+}
+
+[data-explain-area] > * > [data-area] > div > h2 + :last-child {
+  grid-row: 2 / -1;
+}
+
+/* An area without a headline may stand for a note with one: its side takes the headline's row. */
+[data-explain-area] > * > [data-area] > div > :not(h2):first-child + :last-child {
+  grid-row: 2 / -1;
+}
+
+@media (width >= 54rem) {
+  [data-explain-area] > * > [data-area] > div > :not(h2):first-child,
+  [data-explain-area] > * > [data-area] > div > :not(h2):first-child + :last-child {
+    grid-row: 1 / -1;
+  }
+}
+
+/*
+ * The buttons stand at one height, however many lines the words above them take. The third row is
+ * for the file to open, which comes last on a phone. `.flex` is the row of buttons.
+ */
+[data-explain-intro] {
+  grid-template-rows: repeat(3, auto);
+}
+
+[data-explain-intro] div:not(.flex) {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+}
+
+/* Between a phone and the wide layout, the file stands beside the note instead of below it. */
+@media (40rem <= width < 54rem) {
+  [data-explain-area] > [data-explain] > [data-area] > div > div:not(:last-child) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--spacing-gap);
+  }
+}
+
+/* Under an inner page's headline: what to write, and the file to open beside it. */
+.explain-page {
+  display: grid;
+  column-gap: var(--spacing-gap);
+}
+
+.explain-page > * {
+  grid-column: 1 / -1;
+}
+
+.explain-page > .explain-where {
+  margin-top: 1.25rem;
+}
+
+[data-explain-intro] .explain-page > .explain-where {
+  grid-row: 3;
+}
+
+@media (width >= 54rem) {
+  .explain-page {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .explain-page > * {
+    grid-row: 1;
+  }
+
+  .explain-swap .explain-page > .explain-where {
+    grid-area: 1 / 1 / -1 / span 4;
+    margin-top: 0.45rem;
+  }
+}
+
+/* The bar at the bottom of a phone belongs to the example. */
+:root[data-explain-mode='explain'] [data-quick-actions] {
+  visibility: hidden;
+}
+
+.explain-swap > [data-explain] {
+  clip-path: inset(-10px var(--bleed));
+}
+
+.explain-swap > [data-example] {
+  clip-path: inset(-10px var(--gone) -10px var(--bleed));
+  visibility: hidden;
+  transition-delay: 0s, var(--sweep-time);
+}
+
+:root[data-explain-mode='example'] .explain-swap > [data-explain] {
+  clip-path: inset(-10px var(--bleed) -10px var(--gone));
+  visibility: hidden;
+  transition-delay: 0s, var(--sweep-time);
+}
+
+:root[data-explain-mode='example'] .explain-swap > [data-example] {
+  clip-path: inset(-10px var(--bleed));
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.explain-where {
+  font-size: var(--text-small);
+}
+
+.explain-where code {
+  display: block;
+  font-family: var(--font-explain-code), ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.explain-mode {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  height: 2.75rem;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+}
+
+.explain-mode::before {
+  content: '';
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: var(--color-ink);
+  transition: translate var(--sweep);
+}
+
+:root[data-explain-mode='example'] .explain-mode::before {
+  translate: 100% 0;
+}
+
+.explain-mode input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 50%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.explain-mode #explain-mode-example {
+  left: 50%;
+}
+
+.explain-mode label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-inline: 0.95rem;
+  color: var(--color-link);
+  font-weight: 600;
+  transition: color 200ms 200ms;
+}
+
+.explain-mode input:checked + label {
+  color: var(--color-surface);
+}
+
+.explain-mode:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/*
+ * The switch comes after Menu, as on phones, but stands before it on wider screens. Browsers that
+ * know `reading-flow` let the Tab key follow the eye there too.
+ */
+@media (40rem <= width < 80rem) {
+  [data-header-bar] {
+    reading-flow: flex-visual;
+  }
+
+  [data-header-bar] > :has([data-mobile-menu]) {
+    order: 1;
+  }
+}
+
+/* On phones the switch has a row of its own, which stays when the bar above scrolls away. */
+@media (width < 40rem) {
+  [data-site-header] {
+    top: calc(0.6rem - var(--spacing-header-row));
+  }
+
+  [data-site-header]:has([data-mobile-menu][open]) {
+    top: 0;
+  }
+
+  [data-header-bar] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    row-gap: 0;
+  }
+
+  [data-header-bar] > :is(a, :has([data-mobile-menu])) {
+    display: flex;
+    align-items: center;
+    height: var(--spacing-header-row);
+  }
+
+  .explain-mode {
+    grid-area: 2 / 1 / auto / -1;
+    height: 3rem;
+    margin-bottom: 0.6rem;
+  }
+}
+
+/* Without the script that writes the choice on `<html>`, the radio buttons decide. */
+@media (scripting: none) {
+  [data-explain-show] {
+    display: none;
+  }
+
+  :root:has(#explain-mode-explain:checked) [data-quick-actions] {
+    visibility: hidden;
+  }
+
+  :root:has(#explain-mode-example:checked) .explain-swap > [data-explain] {
+    clip-path: inset(-10px var(--bleed) -10px var(--gone));
+    visibility: hidden;
+    transition-delay: 0s, var(--sweep-time);
+  }
+
+  :root:has(#explain-mode-example:checked) .explain-swap > [data-example] {
+    clip-path: inset(-10px var(--bleed));
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .explain-mode:has(#explain-mode-example:checked)::before {
+    translate: 100% 0;
+  }
+}
+
+/* Forced colors drop the background that marks the choice. */
+@media (forced-colors: active) {
+  .explain-mode::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .explain-mode input:checked + label {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explain-swap > *,
+  .explain-mode::before,
+  .explain-mode label {
+    transition: none;
+  }
+
+  /* The site's near-zero transitions would pass a change of visibility on one level per frame. */
+  .explain-swap * {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .explain-mode {
+    display: none;
+  }
+}

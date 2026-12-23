@@ -1,0 +1,182 @@
+---
+import Area from '@components/sections/Area.astro';
+import CollectionBand from '@components/sections/CollectionBand.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import Lines from '@components/sections/Lines.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import ServiceCard from '@components/services/ServiceCard.astro';
+import ServicePrice from '@components/services/ServicePrice.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { contactLink, primaryActionLink } from '@utils/actions';
+import { getOrderedEntries, resolveServicesForLocale, servicePriceLabel } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import {
+  entryPath,
+  entrySlug,
+  getEntryLocaleAlternates,
+  getLocalizedPath,
+  localeOgPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBreadcrumbSchema, buildServiceSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  entry: CollectionEntry<'services'>;
+  locale: Locale;
+}
+
+const { entry, locale } = Astro.props;
+const t = useTranslations(locale);
+const { name, description, image, price, areaServed, serviceType, features, cta } = entry.data;
+const { Content } = await render(entry);
+
+const homePath = getLocalizedPath('/', locale);
+const listPath = getLocalizedPath('/services/', locale);
+const pageUrl = `${siteData.url}${entryPath('services', entry)}`;
+
+const priceLabel = servicePriceLabel(entry);
+const showPrice = features.length === 0 && Boolean(priceLabel);
+const area = areaServed?.join(', ');
+
+const contact = contactLink(locale);
+const action = cta
+  ? {
+      label: cta.label,
+      href: cta.href.startsWith('/') ? getLocalizedPath(cta.href, locale) : cta.href,
+    }
+  : (primaryActionLink(locale) ?? contact);
+
+const allLocations = isEnabled('locations') ? await getOrderedEntries('locations', locale) : [];
+const offeredAt = await Promise.all(
+  allLocations.map(async (location) => {
+    const services = await resolveServicesForLocale(location.data.services, locale);
+    return services.some(({ id }) => id === entry.id);
+  }),
+);
+const locations = allLocations.filter((_, index) => offeredAt[index]);
+
+const allServices = await getOrderedEntries('services', locale);
+const others = allServices.filter(({ id }) => id !== entry.id).slice(0, 3);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${homePath}` },
+    { name: t.nav.services, url: `${siteData.url}${listPath}` },
+    { name, url: pageUrl },
+  ],
+  pageUrl,
+);
+const serviceSchema = buildServiceSchema({
+  name,
+  description,
+  url: pageUrl,
+  site: resolveSiteForLocale(locale),
+  image: image ? buildOgImageUrl(image, siteData.url) : undefined,
+  serviceType,
+  areaServed,
+  offer: price && {
+    price: price.amount,
+    priceCurrency: price.currency,
+    unit: price.unit,
+    from: price.from,
+  },
+});
+---
+
+<BaseLayout
+  title={name}
+  description={description}
+  webPageDateModified={entry.data.updatedDate?.toISOString()}
+  hasBreadcrumb
+  localeAlternates={await getEntryLocaleAlternates('services', entry)}
+  extraSchemas={[breadcrumbSchema, serviceSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, `services/${entrySlug(entry)}`), siteData.url)}
+>
+  <article data-pagefind-body>
+    <PageHeading
+      title={name}
+      breadcrumbs={[
+        { label: t.nav.home, href: homePath },
+        { label: t.nav.services, href: listPath },
+        { label: name },
+      ]}
+    >
+      <Explain slot="title" note="serviceTitle">
+        {name}
+      </Explain>
+      <Explain slot="intro" note="serviceIntro">
+        <HeroIntro description={description} primaryCta={action} />
+      </Explain>
+    </PageHeading>
+
+    {image && <WidePhoto image={{ src: image, alt: '' }} underHeading />}
+
+    {features.length > 0 && (
+      <Explain note="serviceIncluded">
+        <Area title={t.pages.services.included} size="section">
+          <ServicePrice slot="side" label={priceLabel} locale={locale} />
+          <Lines items={features} />
+        </Area>
+      </Explain>
+    )}
+
+    <Explain note="serviceText">
+      <Area>
+        {(showPrice || area || locations.length > 0) && (
+          <Fragment slot="side">
+            {showPrice && <ServicePrice label={priceLabel} locale={locale} />}
+            {area && (
+              <div>
+                <p class="font-title">{t.pages.services.area}</p>
+                <p>{area}</p>
+              </div>
+            )}
+            {locations.length > 0 && (
+              <div>
+                <p class="font-title">{t.pages.services.availableAt}</p>
+                <ul>
+                  {locations.map((location) => (
+                    <li>
+                      <a href={entryPath('locations', location)}>{location.data.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Fragment>
+        )}
+        <div class="prose max-w-reading">
+          <Content />
+        </div>
+      </Area>
+    </Explain>
+  </article>
+
+  {others.length > 0 && (
+    <Explain note="serviceOthers">
+      <CollectionBand
+        title={t.pages.services.others}
+        link={{ href: listPath, label: t.pages.home.services.all }}
+      >
+        {others.map((service) => (
+          <ServiceCard service={service} />
+        ))}
+      </CollectionBand>
+    </Explain>
+  )}
+  <Explain note="closing">
+    <CtaBand
+      title={t.pages.services.closing}
+      description={t.pages.services.ctaDescription}
+      primaryCta={action}
+      secondaryCta={action.href === contact.href ? undefined : contact}
+    />
+  </Explain>
+</BaseLayout>

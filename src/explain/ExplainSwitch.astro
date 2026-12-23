@@ -1,0 +1,32 @@
+---
+import { explainIn } from '@explain/index';
+import { explainsPage } from '@explain/pages';
+
+/**
+ * Two radio buttons, so the switch works without JavaScript. `ExplainMemory` keeps the choice.
+ */
+const t = explainIn(Astro.currentLocale).switch;
+---
+
+{explainsPage(Astro) && (
+  <fieldset class="explain-mode" data-pagefind-ignore>
+    <legend class="sr-only">{t.legend}</legend>
+    <input
+      type="radio"
+      name="explain-mode"
+      id="explain-mode-explain"
+      value="explain"
+      autocomplete="off"
+      checked
+    />
+    <label for="explain-mode-explain">{t.explain}</label>
+    <input
+      type="radio"
+      name="explain-mode"
+      id="explain-mode-example"
+      value="example"
+      autocomplete="off"
+    />
+    <label for="explain-mode-example">{t.example}</label>
+  </fieldset>
+)}

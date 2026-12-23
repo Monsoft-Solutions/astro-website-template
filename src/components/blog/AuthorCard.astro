@@ -1,0 +1,43 @@
+---
+import SiteImage from '@components/SiteImage.astro';
+import { defaultLocale, type Locale } from '@i18n/index';
+import { getLocalizedPath } from '@utils/i18n';
+import type { CollectionEntry } from 'astro:content';
+
+/** A face, a name that leads to the profile, and a job. */
+interface Props {
+  author: CollectionEntry<'authors'>;
+  /** Where the name is a heading of the page. */
+  heading?: 'h2' | 'h3';
+  /** A small line under the job. */
+  detail?: string;
+}
+
+const { author, heading: Name = 'p', detail } = Astro.props;
+const { name, avatar, role } = author.data;
+const profileHref = getLocalizedPath(
+  `/blog/author/${author.id}/`,
+  (Astro.currentLocale ?? defaultLocale) as Locale,
+);
+---
+
+<div class="flex items-center gap-5">
+  {avatar && (
+    <SiteImage
+      src={avatar}
+      alt=""
+      width={80}
+      height={80}
+      class="size-20 shrink-0 rounded-media object-cover"
+    />
+  )}
+  <div>
+    <Name class="text-subheading font-title">
+      <a href={profileHref} class="no-underline hover:underline">
+        {name}
+      </a>
+    </Name>
+    {role && <p>{role}</p>}
+    {detail && <p class="text-small">{detail}</p>}
+  </div>
+</div>

@@ -1,0 +1,14 @@
+---
+import BlogIndexPage from '@components/blog/BlogIndexPage.astro';
+import { getPublishedPostsForLocale } from '@utils/blog';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getPublishedPostsForLocale('es');
+  return paginate(posts, { pageSize: 9 });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+---
+
+<BlogIndexPage page={page} locale="es" />

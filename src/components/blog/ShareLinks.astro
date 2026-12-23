@@ -1,0 +1,72 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+interface Props {
+  url: string;
+  title: string;
+}
+
+const { url, title } = Astro.props;
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+const encodedUrl = encodeURIComponent(url);
+
+const shares = [
+  {
+    name: 'X',
+    label: t.blog.shareOnX,
+    href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(title)}`,
+  },
+  {
+    name: 'LinkedIn',
+    label: t.blog.shareOnLinkedIn,
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
+  },
+  {
+    name: 'Facebook',
+    label: t.blog.shareOnFacebook,
+    href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+  },
+];
+---
+
+<ul class="flex flex-wrap gap-x-6 gap-y-2">
+  {shares.map(({ name, label, href }) => (
+    <li>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${label} ${t.a11y.newTab}`}
+      >
+        {name}
+      </a>
+    </li>
+  ))}
+  <li>
+    <button
+      type="button"
+      class="cursor-pointer text-link underline decoration-1 underline-offset-[0.2em] hover:text-link-hover hover:decoration-2"
+      data-share-copy-url={url}
+      data-copied-label={t.blog.copied}
+    >
+      {t.blog.copyLink}
+    </button>
+  </li>
+</ul>
+
+<script is:inline>
+  document.querySelectorAll('[data-share-copy-url]').forEach((button) => {
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.getAttribute('data-share-copy-url'));
+        button.textContent = button.getAttribute('data-copied-label');
+        setTimeout(() => {
+          button.textContent = label;
+        }, 1600);
+      } catch (error) {
+        console.error('Failed to copy URL', error);
+      }
+    });
+  });
+</script>

@@ -1,0 +1,121 @@
+---
+import ContactForm from '@components/forms/ContactForm.astro';
+import LocationCard from '@components/locations/LocationCard.astro';
+import Area from '@components/sections/Area.astro';
+import CollectionBand from '@components/sections/CollectionBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getOrderedEntries } from '@utils/collections';
+import { addressLines, phoneHref, phoneLabel } from '@utils/contact';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildContactPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localized = resolveSiteForLocale(locale);
+
+const { email, phone } = siteData.contact;
+const address = addressLines(siteData.contact);
+const locations = isEnabled('locations') ? await getOrderedEntries('locations', locale) : [];
+
+const pagePath = getLocalizedPath('/contact/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+const pageTitle = t.nav.contact;
+const pageDescription = t.pages.contact.description(siteData.name);
+
+const breadcrumb = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.contact, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const contactPage = buildContactPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localized,
+});
+---
+
+<BaseLayout
+  searchable
+  title={pageTitle}
+  description={pageDescription}
+  webPageOverride={contactPage}
+  hasBreadcrumb
+  extraSchemas={[breadcrumb]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'contact'), siteData.url)}
+>
+  <PageHeading
+    title={t.pages.contact.heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.contact },
+    ]}
+  >
+    <Explain slot="title" note="contactTitle">
+      {t.pages.contact.heading}
+    </Explain>
+    <Explain slot="intro" note="contactIntro">
+      <HeroIntro description={t.pages.contact.intro} />
+    </Explain>
+  </PageHeading>
+  <Explain note="contactForm">
+    <Area>
+      <dl slot="side" class="grid gap-4">
+        {email && (
+          <div>
+            <dt class="font-title">{t.pages.contact.email}</dt>
+            <dd>
+              <a href={`mailto:${email}`} class="wrap-anywhere">
+                {email}
+              </a>
+            </dd>
+          </div>
+        )}
+        {phone && (
+          <div>
+            <dt class="font-title">{t.pages.contact.phone}</dt>
+            <dd>
+              <a href={phoneHref(phone)}>{phoneLabel(siteData.contact)}</a>
+            </dd>
+          </div>
+        )}
+        {address.length > 0 && (
+          <div>
+            <dt class="font-title">{t.pages.contact.address}</dt>
+            <dd>
+              {address.map((line) => (
+                <span class="block">{line}</span>
+              ))}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <h2 class="sr-only">{t.pages.contact.sendMessage}</h2>
+      <ContactForm locale={locale} />
+    </Area>
+  </Explain>
+
+  {locations.length > 0 && (
+    <Explain note="contactPlaces">
+      <CollectionBand title={t.pages.home.locations.heading}>
+        {locations.map((location) => (
+          <LocationCard location={location} />
+        ))}
+      </CollectionBand>
+    </Explain>
+  )}
+</BaseLayout>

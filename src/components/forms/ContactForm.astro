@@ -1,0 +1,57 @@
+---
+import Form from '@components/forms/Form.astro';
+import Input from '@components/forms/Input.astro';
+import SubmitButton from '@components/forms/SubmitButton.astro';
+import TextArea from '@components/forms/TextArea.astro';
+import TurnstileWidget from '@components/forms/TurnstileWidget.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { contactLimits } from '@schemas/contact';
+
+/**
+ * The contact form of the homepage and the contact page. Both use the same id, because the
+ * handler answers on the contact page and what the visitor typed has to be there again.
+ */
+interface Props {
+  locale: Locale;
+}
+
+const formId = 'contact-form';
+const { forms, pages } = useTranslations(Astro.props.locale);
+const t = pages.contact;
+---
+
+<Form id={formId} action="/api/contact">
+  <Input
+    form={formId}
+    name="name"
+    label={t.name}
+    hint={t.nameHint}
+    required
+    requiredMessage={t.nameRequired}
+    maxlength={contactLimits.name.max}
+    autocomplete="name"
+  />
+  <Input
+    form={formId}
+    name="email"
+    type="email"
+    label={t.email}
+    hint={t.emailHint}
+    required
+    requiredMessage={t.emailRequired}
+    maxlength={contactLimits.email.max}
+    autocomplete="email"
+  />
+  <TextArea
+    form={formId}
+    name="message"
+    label={t.message}
+    hint={t.messageHint}
+    required
+    requiredMessage={forms.fieldErrors.tooShort(contactLimits.message.min)}
+    minlength={contactLimits.message.min}
+    maxlength={contactLimits.message.max}
+  />
+  <TurnstileWidget />
+  <SubmitButton>{t.sendButton}</SubmitButton>
+</Form>

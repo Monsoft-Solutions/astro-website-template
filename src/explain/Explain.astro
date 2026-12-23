@@ -1,0 +1,44 @@
+---
+import type Button from '@components/Button.astro';
+import { explainIn } from '@explain/index';
+import { explainsPage } from '@explain/pages';
+import type { ExplainNotes } from '@explain/types';
+import type { ComponentProps } from 'astro/types';
+
+import ExplainNote from './ExplainNote.astro';
+
+/**
+ * Shows a note about the content in the slot, or that content, depending on the switch in the
+ * header. With `siteData.explain` off, or on a page without notes, it is only the slot. A slot that renders nothing, such as
+ * a section without entries, gets no note either.
+ */
+interface Props extends Pick<ComponentProps<typeof Button>, 'variant' | 'size'> {
+  note: keyof ExplainNotes;
+  class?: string;
+}
+
+const { note, variant, size, class: className } = Astro.props;
+const content = await Astro.slots.render('default');
+const visible = explainsPage(Astro) && content?.trim();
+const value = visible ? explainIn(Astro.currentLocale).notes[note] : undefined;
+const isArea = typeof value === 'object' && ('title' in value || 'under' in value);
+const hasButtons = typeof value === 'object' && 'action' in value && !isArea;
+const Tag = typeof value === 'string' ? 'span' : 'div';
+---
+
+{value ? (
+  <Tag
+    class:list={['explain-swap', className]}
+    data-explain-area={isArea ? '' : undefined}
+    data-explain-intro={hasButtons ? '' : undefined}
+  >
+    <Tag data-explain data-pagefind-ignore>
+      <ExplainNote value={value} variant={variant} size={size} />
+    </Tag>
+    <Tag data-example data-nosnippet>
+      <Fragment set:html={content} />
+    </Tag>
+  </Tag>
+) : (
+  <Fragment set:html={content} />
+)}

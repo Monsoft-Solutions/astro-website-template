@@ -1,0 +1,18 @@
+dist/
+node_modules/
+package-lock.json
+.astro/
+pnpm-lock.yaml
+.husky/_/
+public/
+coverage/
+# Machine-local; not committed in some setups
+.claude/settings.local.json
+.playwright-mcp/
+.cloudflare/
+.worktrees/
+.claude/worktrees/
+.design/
+test-results/
+playwright-report/
+blob-report/

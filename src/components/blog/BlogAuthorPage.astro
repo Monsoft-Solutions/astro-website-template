@@ -1,0 +1,149 @@
+---
+import PostList from '@components/blog/PostList.astro';
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import SiteImage from '@components/SiteImage.astro';
+import SocialLinks from '@components/SocialLinks.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, locales, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAuthorIdsWithPosts, getAuthorProfiles } from '@utils/blog';
+import { getLocalizedPath, resolveSiteForLocale } from '@utils/i18n';
+import {
+  buildBreadcrumbSchema,
+  buildPersonSchema,
+  buildProfilePageSchema,
+  schemaIds,
+} from '@utils/jsonld';
+import {
+  buildCanonicalUrl,
+  buildOgImageUrl,
+  toMetaDescription,
+  twitterHandleFromUrl,
+} from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  author: CollectionEntry<'authors'>;
+  locale: Locale;
+}
+
+const { author, locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const { Content } = await render(author);
+const profiles = await getAuthorProfiles(locale);
+const profile = profiles.find((p) => p.author.id === author.id);
+const sections = [
+  {
+    note: 'authorWritten' as const,
+    heading: t.blog.postsBy(author.data.name),
+    posts: profile?.written ?? [],
+  },
+  {
+    note: 'authorReviewed' as const,
+    heading: t.blog.postsReviewedBy(author.data.name),
+    posts: profile?.reviewed ?? [],
+  },
+].filter(({ posts }) => posts.length > 0);
+
+const profilePath = getLocalizedPath(`/blog/author/${author.id}/`, locale);
+const authorIdsByLocale = await Promise.all(locales.map((l) => getAuthorIdsWithPosts(l)));
+const localeAlternates = locales
+  .filter((_, i) => authorIdsByLocale[i]?.has(author.id))
+  .map((l) => ({ locale: l, path: getLocalizedPath(`/blog/author/${author.id}/`, l) }));
+const profileUrl = buildCanonicalUrl(profilePath, siteData.url);
+const avatarUrl = author.data.avatar
+  ? buildOgImageUrl(author.data.avatar, siteData.url)
+  : undefined;
+
+const personSchema = buildPersonSchema({
+  author: { ...author.data, id: author.id },
+  site: localizedSite,
+  profileUrl,
+  avatarUrl,
+});
+
+const profilePageSchema = buildProfilePageSchema({
+  title: author.data.name,
+  description: author.data.bio,
+  url: profileUrl,
+  site: localizedSite,
+  personId: schemaIds.person(profileUrl),
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.blog, url: `${siteData.url}${getLocalizedPath('/blog/', locale)}` },
+    {
+      name: t.blog.authors,
+      url: `${siteData.url}${getLocalizedPath('/blog/authors/', locale)}`,
+    },
+    { name: author.data.name, url: profileUrl },
+  ],
+  profileUrl,
+);
+---
+
+<BaseLayout
+  title={author.data.name}
+  description={toMetaDescription(author.data.bio)}
+  ogImage={avatarUrl}
+  ogImageAlt={avatarUrl && [author.data.name, author.data.role].filter(Boolean).join(' — ')}
+  twitterCreator={twitterHandleFromUrl(author.data.social?.twitter)}
+  webPageOverride={profilePageSchema}
+  localeAlternates={localeAlternates}
+  hasBreadcrumb
+  extraSchemas={[personSchema, breadcrumbSchema]}
+>
+  <PageHeading
+    title={author.data.name}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.blog, href: getLocalizedPath('/blog/', locale) },
+      { label: t.blog.authors, href: getLocalizedPath('/blog/authors/', locale) },
+      { label: author.data.name },
+    ]}
+  >
+    <Explain slot="title" note="authorTitle">
+      {author.data.name}
+    </Explain>
+    <Explain slot="intro" note="authorIntro">
+      <HeroIntro description={author.data.bio}>
+        {(author.data.avatar || author.data.role) && (
+          <div slot="side">
+            {author.data.avatar && (
+              <SiteImage
+                src={author.data.avatar}
+                alt=""
+                width={320}
+                height={320}
+                class="mb-5 aspect-square h-auto w-40 rounded-media object-cover"
+              />
+            )}
+            {author.data.role && <p class="text-lead font-title">{author.data.role}</p>}
+          </div>
+        )}
+        <SocialLinks social={author.data.social} />
+      </HeroIntro>
+    </Explain>
+  </PageHeading>
+  {author.body?.trim() && (
+    <Area>
+      <div class="prose max-w-reading">
+        <Content />
+      </div>
+    </Area>
+  )}
+  {sections.map(({ note, heading, posts }) => (
+    <Explain note={note}>
+      <Area title={heading} size="section" searchable={false}>
+        <PostList posts={posts} showAuthor={note !== 'authorWritten'} />
+      </Area>
+    </Explain>
+  ))}
+</BaseLayout>

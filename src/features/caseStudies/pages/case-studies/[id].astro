@@ -1,0 +1,19 @@
+---
+import CaseStudyDetailPage from '@components/case-studies/CaseStudyDetailPage.astro';
+import { defaultLocale } from '@i18n/index';
+import { entrySlug, getCollectionForLocale } from '@utils/i18n';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const studies = await getCollectionForLocale(
+    'caseStudies',
+    defaultLocale,
+    ({ data }) => !data.draft,
+  );
+  return studies.map((entry) => ({ params: { id: entrySlug(entry) }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+---
+
+<CaseStudyDetailPage entry={entry} locale={defaultLocale} />

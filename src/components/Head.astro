@@ -1,0 +1,189 @@
+---
+import { brandFonts } from '@data/fonts';
+import { siteData } from '@data/site-data';
+import ExplainHead from '@explain/ExplainHead.astro';
+import { defaultLocale, isDefaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { isEnabled } from '@utils/features';
+import { type LocaleAlternate, resolveSiteForLocale, siteLocaleTag } from '@utils/i18n';
+import type { SEOProps } from '@utils/seo';
+import { brandedTitle, buildCanonicalUrl, buildOgImageUrl, formatTwitterHandle } from '@utils/seo';
+import { Font } from 'astro:assets';
+
+interface Props extends Omit<SEOProps, 'localeAlternates'> {
+  /** Active locale, threaded from `BaseLayout`. */
+  currentLocale: Locale;
+  /** Resolved per-locale URLs of this page (always includes `currentLocale`). */
+  localeAlternates: LocaleAlternate[];
+}
+
+const {
+  title,
+  rawTitle = false,
+  description,
+  currentLocale,
+  localeAlternates,
+  canonicalPath,
+  canonicalUrl: canonicalUrlOverride,
+  ogImage,
+  ogImageAlt,
+  ogImageWidth,
+  ogImageHeight,
+  ogType = 'website',
+  noindex = false,
+  robots,
+  publishedTime,
+  modifiedTime,
+  articleAuthor,
+  articleSection,
+  articleTags,
+  twitterCreator,
+  heroPreload,
+} = Astro.props;
+
+const t = useTranslations(currentLocale);
+const localized = resolveSiteForLocale(currentLocale);
+const resolvedOgImage = ogImage ?? localized.defaultOgImage;
+const resolvedOgImageAlt = ogImageAlt ?? localized.defaultOgImageAlt ?? localized.tagline;
+
+// The size is known for the default picture and the generated cards, not for one a page brings.
+const isCard =
+  !ogImage ||
+  ogImage === siteData.defaultOgImage ||
+  new URL(ogImage, siteData.url).pathname.startsWith('/og/');
+const socialWidth = ogImageWidth ?? (isCard ? siteData.defaultOgImageWidth : undefined);
+const socialHeight = ogImageHeight ?? (isCard ? siteData.defaultOgImageHeight : undefined);
+
+const pageTitle = rawTitle ? title : brandedTitle(title, siteData);
+const canonicalUrl =
+  canonicalUrlOverride ?? buildCanonicalUrl(canonicalPath ?? Astro.url.pathname, siteData.url);
+const ogImageUrl = buildOgImageUrl(resolvedOgImage, siteData.url);
+const ogLocale = siteLocaleTag(currentLocale);
+// Non-indexable deployments (preview/staging) override every per-page directive.
+const robotsContent = siteData.indexable
+  ? (robots ?? (noindex ? 'noindex, nofollow' : 'index, follow'))
+  : 'noindex, nofollow';
+
+const twitterSite = formatTwitterHandle(siteData.twitterHandle);
+const twitterCreatorHandle =
+  formatTwitterHandle(twitterCreator) ?? formatTwitterHandle(siteData.twitterHandle);
+const isArticle = ogType === 'article';
+
+// hreflang only makes sense between two or more translations that may be indexed.
+// A republished page names another address as the original, so it has no place in the set.
+const isHidden = canonicalUrlOverride !== undefined || (robots?.includes('noindex') ?? noindex);
+const indexedAlternates = isHidden ? [] : localeAlternates.filter((a) => !a.unlisted);
+const hreflangAlternates =
+  indexedAlternates.length > 1
+    ? indexedAlternates.map((a) => ({
+        locale: a.locale,
+        href: new URL(a.path, siteData.url).href,
+      }))
+    : [];
+const xDefaultHref = hreflangAlternates.find((a) => a.locale === defaultLocale)?.href;
+const otherLocales = indexedAlternates.map((a) => a.locale).filter((l) => l !== currentLocale);
+// RSS file paths don't take a trailing slash, so the prefix is built by hand.
+const localeRssHref = isDefaultLocale(currentLocale) ? '/rss.xml' : `/${currentLocale}/rss.xml`;
+const rssHref = isEnabled('blog') ? localeRssHref : undefined;
+// Prefetch, not prerender: scripts never run on a page nobody opened, so nothing is counted.
+// Query strings carry one-off state (form results, a chosen plan) and dots mark files.
+const speculationRules = JSON.stringify({
+  prefetch: [
+    {
+      source: 'document',
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: ['/api/*', String.raw`/*\?(.+)`, '/*.*'] } },
+          { not: { selector_matches: 'a[download], a[rel~="nofollow"]' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+});
+const preload = typeof heroPreload === 'string' ? { src: heroPreload } : heroPreload;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{pageTitle}</title>
+{brandFonts.map((font) => (
+  <Font cssVariable={font.cssVariable} preload={font.preload && [{ subset: 'latin' }]} />
+))}
+<ExplainHead />
+{preload && (
+  <link
+    rel="preload"
+    as="image"
+    href={preload.src}
+    imagesrcset={preload.srcset}
+    imagesizes={preload.sizes}
+    type={preload.type}
+    fetchpriority="high"
+  />
+)}
+<meta name="description" content={description} />
+<meta name="author" content={articleAuthor ?? siteData.author} />
+<link rel="canonical" href={canonicalUrl} />
+<meta name="robots" content={robotsContent} />
+{siteData.themeColor && <meta name="theme-color" content={siteData.themeColor} />}
+<meta name="generator" content={Astro.generator} />
+
+<!-- Open Graph -->
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={ogImageUrl} />
+{resolvedOgImageAlt && <meta property="og:image:alt" content={resolvedOgImageAlt} />}
+{socialWidth && <meta property="og:image:width" content={String(socialWidth)} />}
+{socialHeight && <meta property="og:image:height" content={String(socialHeight)} />}
+<meta property="og:site_name" content={siteData.name} />
+<meta property="og:locale" content={ogLocale} />
+{otherLocales.map((l) => (
+  <meta property="og:locale:alternate" content={siteLocaleTag(l)} />
+))}
+
+<!-- hreflang alternates: only translations that exist (+ x-default → default locale) -->
+{hreflangAlternates.map((h) => (
+  <link rel="alternate" hreflang={h.locale} href={h.href} />
+))}
+{xDefaultHref && <link rel="alternate" hreflang="x-default" href={xDefaultHref} />}
+
+{isArticle && (
+  <>
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {articleAuthor && <meta property="article:author" content={articleAuthor} />}
+    {articleSection && <meta property="article:section" content={articleSection} />}
+    {articleTags && articleTags.map((tag) => <meta property="article:tag" content={tag} />)}
+  </>
+)}
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImageUrl} />
+{resolvedOgImageAlt && <meta name="twitter:image:alt" content={resolvedOgImageAlt} />}
+{twitterSite && <meta name="twitter:site" content={twitterSite} />}
+{twitterCreatorHandle && <meta name="twitter:creator" content={twitterCreatorHandle} />}
+
+<!-- Favicon -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+<!-- Sitemap -->
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+<!-- RSS (locale-aware) -->
+{rssHref && (
+  <link
+    rel="alternate"
+    type="application/rss+xml"
+    title={`${siteData.name} ${t.nav.blog}`}
+    href={rssHref}
+  />
+)}
+
+<script type="speculationrules" is:inline set:html={speculationRules} />

@@ -1,0 +1,13 @@
+---
+import type { SchemaGraph } from '@utils/jsonld';
+
+interface Props {
+  schema: SchemaGraph;
+}
+
+const { schema } = Astro.props;
+
+const json = JSON.stringify(schema).replace(/</g, String.raw`\u003c`);
+---
+
+<script is:inline type="application/ld+json" set:html={json} />

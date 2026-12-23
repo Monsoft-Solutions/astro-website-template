@@ -1,0 +1,110 @@
+---
+import InfiniteScroll from '@components/blog/InfiniteScroll.astro';
+import Pagination from '@components/blog/Pagination.astro';
+import PostList from '@components/blog/PostList.astro';
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { isDefaultLocale, type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  allLocaleAlternates,
+  entryPath,
+  getLocalizedPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import type { Page } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  page: Page<CollectionEntry<'blog'>>;
+  locale: Locale;
+}
+
+const { page, locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const isPaginated = page.currentPage > 1;
+const blogRootPath = getLocalizedPath('/blog/', locale);
+const blogRootUrl = `${siteData.url}${blogRootPath}`;
+const pagePath = isPaginated ? `${blogRootPath}${page.currentPage}/` : blogRootPath;
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const { heading } = t.pages.blogIndex;
+const pageTitle = isPaginated ? `${t.nav.blog} ${t.blog.pageSuffix(page.currentPage)}` : t.nav.blog;
+const pageDescription = isPaginated
+  ? t.pages.blogIndex.pageDescription(siteData.name, page.currentPage)
+  : t.pages.blogIndex.description(siteData.name);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.blog, url: blogRootUrl },
+    ...(isPaginated
+      ? [{ name: t.blog.pagination.pageOf(page.currentPage, page.lastPage), url: pageUrl }]
+      : []),
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: `${siteData.name} ${t.nav.blog}`,
+  description: pageDescription,
+  url: pageUrl,
+  site: localizedSite,
+  items: page.data.map((post) => ({
+    name: post.data.title,
+    url: `${siteData.url}${entryPath('blog', post)}`,
+  })),
+});
+
+const links = [
+  { href: getLocalizedPath('/blog/categories/', locale), label: t.blog.categories },
+  { href: getLocalizedPath('/blog/tags/', locale), label: t.blog.tags },
+  { href: getLocalizedPath('/blog/authors/', locale), label: t.blog.authors },
+  { href: isDefaultLocale(locale) ? '/rss.xml' : `/${locale}/rss.xml`, label: t.blog.rss },
+];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  localeAlternates={isPaginated ? [{ locale, path: pagePath }] : allLocaleAlternates('/blog/')}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+>
+  <PageHeading
+    title={heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.blog },
+    ]}
+  >
+    <Explain slot="title" note="blogTitle">
+      {heading}
+    </Explain>
+    <Explain slot="intro" note="blogIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="blogList">
+    <Area searchable={false}>
+      <nav slot="side" aria-label={t.a11y.blogSections}>
+        <ul class="flex flex-wrap gap-x-6 gap-y-2 split:grid">
+          {links.map(({ href, label }) => (
+            <li>
+              <a href={href}>{label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <PostList posts={page.data} heading="h2" />
+      <Pagination page={page} />
+      <InfiniteScroll />
+    </Area>
+  </Explain>
+</BaseLayout>

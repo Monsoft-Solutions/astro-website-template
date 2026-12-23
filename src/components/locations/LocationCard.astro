@@ -1,0 +1,45 @@
+---
+import { defaultLocale, type Locale } from '@i18n/index';
+import { addressLines, phoneHref } from '@utils/contact';
+import { entryPath } from '@utils/i18n';
+import { openingHoursRows } from '@utils/opening-hours';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  /** `h2` where the card sits right under the page's `h1`. */
+  heading?: 'h2' | 'h3';
+  location: CollectionEntry<'locations'>;
+}
+
+const { location, heading: Heading = 'h3' } = Astro.props;
+const { name, address, phone, phoneDisplay = phone, openingHours } = location.data;
+const locale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const open = openingHoursRows(openingHours, locale).filter(({ hours }) => hours.length > 0);
+---
+
+<div data-entry>
+  <Heading class="text-subheading">
+    <a href={entryPath('locations', location)} class="no-underline hover:underline">
+      {name}
+    </a>
+  </Heading>
+  <address class="mt-1.5">
+    {addressLines({ address }).map((line) => (
+      <span class="block">{line}</span>
+    ))}
+  </address>
+  {open.length > 0 && (
+    <ul class="mt-3">
+      {open.map((row) => (
+        <li class="first-letter:uppercase">
+          {row.days}: {row.hours.join(', ')}
+        </li>
+      ))}
+    </ul>
+  )}
+  {phone && (
+    <p class="mt-3">
+      <a href={phoneHref(phone)}>{phoneDisplay}</a>
+    </p>
+  )}
+</div>

@@ -1,0 +1,80 @@
+---
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Points from '@components/sections/Points.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { articleCount, getAllTags, getPublishedPostsForLocale } from '@utils/blog';
+import { getLocalizedPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const posts = await getPublishedPostsForLocale(locale);
+const tags = getAllTags(posts);
+
+const pagePath = getLocalizedPath('/blog/tags/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.blog, url: `${siteData.url}${getLocalizedPath('/blog/', locale)}` },
+    { name: t.blog.tags, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: t.blog.tags,
+  description: t.pages.blogTags.description(siteData.name),
+  url: pageUrl,
+  site: localizedSite,
+  items: tags.map((tag) => ({
+    name: tag.name,
+    url: `${siteData.url}${getLocalizedPath(`/blog/tag/${tag.slug}/`, locale)}`,
+  })),
+});
+---
+
+<BaseLayout
+  title={t.blog.tags}
+  description={t.pages.blogTags.description(siteData.name)}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+>
+  <PageHeading
+    title={t.pages.blogTags.heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.blog, href: getLocalizedPath('/blog/', locale) },
+      { label: t.blog.tags },
+    ]}
+  >
+    <Explain slot="title" note="tagsTitle">
+      {t.pages.blogTags.heading}
+    </Explain>
+    <Explain slot="intro" note="tagsIntro">
+      <HeroIntro description={t.pages.blogTags.browse} />
+    </Explain>
+  </PageHeading>
+  <Area>
+    <Points
+      heading="h2"
+      items={tags.map(({ slug, name, posts: tagged }) => ({
+        title: `#${name}`,
+        description: articleCount(tagged.length, t.blog),
+        href: getLocalizedPath(`/blog/tag/${slug}/`, locale),
+      }))}
+    />
+  </Area>
+</BaseLayout>

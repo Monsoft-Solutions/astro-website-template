@@ -1,0 +1,241 @@
+---
+import AuthorCard from '@components/blog/AuthorCard.astro';
+import RelatedPosts from '@components/blog/RelatedPosts.astro';
+import ShareLinks from '@components/blog/ShareLinks.astro';
+import TableOfContents from '@components/blog/TableOfContents.astro';
+import Area from '@components/sections/Area.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  getAuthor,
+  getPublishedPostsForLocale,
+  getRelatedPosts,
+  readingTimeMinutes,
+  slugify,
+} from '@utils/blog';
+import {
+  entryPath,
+  entrySlug,
+  formatDate,
+  getEntryLocaleAlternates,
+  getLocalizedPath,
+  localeOgPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBlogPostingSchema, buildBreadcrumbSchema } from '@utils/jsonld';
+import { buildCanonicalUrl, buildOgImageUrl, twitterHandleFromUrl } from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  locale: Locale;
+}
+
+const { post, locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  category,
+  tags,
+  image,
+  canonicalUrl: postCanonicalUrl,
+  noindex,
+  ogImage,
+  ogImageAlt: socialImageAlt = title,
+} = post.data;
+
+const author = await getAuthor(post.data.author, locale);
+const reviewer = post.data.reviewedBy && (await getAuthor(post.data.reviewedBy, locale));
+const { Content, headings } = await render(post);
+const { body: bodyText = '' } = post;
+const minutes = bodyText ? readingTimeMinutes(bodyText) : 1;
+const wordCount = bodyText ? bodyText.trim().split(/\s+/).filter(Boolean).length : undefined;
+
+const allPosts = await getPublishedPostsForLocale(locale);
+const relatedPosts = getRelatedPosts(post, allPosts);
+const localeAlternates = await getEntryLocaleAlternates('blog', post);
+
+const blogPath = entryPath('blog', post);
+const blogIndexPath = getLocalizedPath('/blog/', locale);
+const homePath = getLocalizedPath('/', locale);
+
+const pageUrl = buildCanonicalUrl(blogPath, siteData.url);
+// The graph's ids follow the canonical, which a republished post points at the original.
+const graphUrl = postCanonicalUrl ?? pageUrl;
+const credit = ({ id, data }: CollectionEntry<'authors'>) => {
+  const href = getLocalizedPath(`/blog/author/${id}/`, locale);
+  const { name, role } = data;
+  return { href, person: { name, role, profileUrl: buildCanonicalUrl(href, siteData.url) } };
+};
+const authorCredit = credit(author);
+const reviewerCredit = reviewer && credit(reviewer);
+const credits = [
+  { label: t.blog.by, rel: 'author', ...authorCredit },
+  ...(reviewerCredit ? [{ label: t.blog.reviewedBy, rel: undefined, ...reviewerCredit }] : []),
+].map(({ person, ...rest }) => ({ ...rest, name: person.name, role: person.role }));
+const heroImage = image ? buildOgImageUrl(image, siteData.url) : undefined;
+const generatedOgPath = localeOgPath(locale, `blog/${entrySlug(post)}`);
+const socialPath = ogImage ?? generatedOgPath;
+const socialImage = buildOgImageUrl(socialPath, siteData.url);
+
+const publishedIso = pubDate.toISOString();
+const modifiedIso = updatedDate?.toISOString();
+
+const articleSchema = buildBlogPostingSchema({
+  title,
+  description,
+  url: graphUrl,
+  site: localizedSite,
+  datePublished: publishedIso,
+  dateModified: modifiedIso,
+  author: authorCredit.person,
+  image: heroImage,
+  articleSection: category,
+  wordCount,
+});
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: buildCanonicalUrl(homePath, siteData.url) },
+    { name: t.nav.blog, url: buildCanonicalUrl(blogIndexPath, siteData.url) },
+    { name: title, url: pageUrl },
+  ],
+  graphUrl,
+);
+
+const subjects = [
+  {
+    href: getLocalizedPath(`/blog/category/${slugify(category)}/`, locale),
+    label: category,
+    filter: 'category',
+  },
+  ...tags.map((tag) => ({
+    href: getLocalizedPath(`/blog/tag/${slugify(tag)}/`, locale),
+    label: `#${tag}`,
+    filter: undefined,
+  })),
+];
+
+const dateLabel = formatDate(pubDate, locale);
+const updatedLabel = updatedDate ? formatDate(updatedDate, locale) : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType="article"
+  ogImage={socialImage}
+  ogImageAlt={socialImageAlt}
+  canonicalUrl={postCanonicalUrl}
+  noindex={noindex}
+  publishedTime={publishedIso}
+  modifiedTime={modifiedIso}
+  articleAuthor={author.data.name}
+  articleSection={category}
+  articleTags={tags}
+  twitterCreator={twitterHandleFromUrl(author.data.social?.twitter)}
+  webPageDatePublished={publishedIso}
+  webPageDateModified={modifiedIso}
+  webPageReviewedBy={reviewerCredit?.person}
+  webPageImage={heroImage}
+  hasBreadcrumb
+  localeAlternates={localeAlternates}
+  extraSchemas={[articleSchema, breadcrumbSchema]}
+>
+  <article data-pagefind-body>
+    <PageHeading
+      title={title}
+      breadcrumbs={[
+        { label: t.nav.home, href: homePath },
+        { label: t.nav.blog, href: blogIndexPath },
+        { label: title },
+      ]}
+    >
+      <Explain slot="title" note="articleTitle">
+        {title}
+      </Explain>
+      <Explain slot="intro" note="articleByline">
+        <div class="grid grid-cols-12 gap-x-gap">
+          <div class="col-span-full grid content-start gap-x-gap gap-y-5 sm:grid-cols-2 split:col-start-5">
+            <ul data-pagefind-ignore>
+              {credits.map(({ label, href, rel, name, role }) => (
+                <li>
+                  {label} {[<a href={href} rel={rel} set:text={name} />, role && `, ${role}`]}
+                </li>
+              ))}
+            </ul>
+            <ul data-pagefind-ignore>
+              <li>
+                <time datetime={publishedIso} data-pagefind-meta="date">
+                  {dateLabel}
+                </time>
+              </li>
+              {updatedLabel && <li>{t.blog.updatedOn(updatedLabel)}</li>}
+              <li>{t.blog.minRead(minutes)}</li>
+            </ul>
+          </div>
+        </div>
+      </Explain>
+    </PageHeading>
+
+    {image && (
+      <WidePhoto
+        image={{ src: image, alt: socialImageAlt }}
+        underHeading
+        data-pagefind-meta="image[src]"
+      />
+    )}
+
+    <Area>
+      <div slot="side" class="split:sticky split:top-[calc(var(--spacing-header)+2rem)]">
+        <TableOfContents headings={headings} />
+      </div>
+      <div class="grid max-w-reading gap-stack">
+        <div class="prose prose-article min-w-0">
+          <Content />
+        </div>
+        <dl
+          data-pagefind-ignore
+          class="grid gap-7 [&>div]:grid [&>div]:gap-x-gap [&>div]:gap-y-2 [&>div]:sm:grid-cols-[1fr_3fr]"
+        >
+          <div data-pagefind-ignore="all">
+            <dt class="font-title">{t.blog.writtenBy}</dt>
+            <dd>
+              <AuthorCard author={author} />
+            </dd>
+          </div>
+          <div>
+            <dt class="font-title">{t.blog.subjects}</dt>
+            <dd>
+              <ul class="flex flex-wrap gap-x-6 gap-y-2">
+                {subjects.map(({ href, label, filter }) => (
+                  <li>
+                    <a href={href} data-pagefind-filter={filter}>
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+          <div>
+            <dt class="font-title">{t.blog.share}</dt>
+            <dd>
+              <ShareLinks url={pageUrl} title={title} />
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </Area>
+  </article>
+  <RelatedPosts posts={relatedPosts} />
+</BaseLayout>

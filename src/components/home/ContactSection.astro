@@ -1,0 +1,28 @@
+---
+import Button from '@components/Button.astro';
+import ContactForm from '@components/forms/ContactForm.astro';
+import Area from '@components/sections/Area.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { closingAction } from '@utils/actions';
+
+/** The form, and the primary action beside it when that leads somewhere else. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, note } = useTranslations(locale).pages.home.contact;
+const action = closingAction(locale);
+---
+
+<Explain note="contact">
+  <Area id="contact" title={heading} note={note}>
+    {action && (
+      <Button slot="side" href={action.href} class="justify-self-start">
+        {action.label}
+      </Button>
+    )}
+    <ContactForm locale={locale} />
+  </Area>
+</Explain>

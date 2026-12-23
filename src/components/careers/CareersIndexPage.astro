@@ -1,0 +1,91 @@
+---
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Rows from '@components/sections/Rows.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { entryPath, getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { getOpenJobs, jobFacts } from '@utils/jobs';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const pageTitle = t.nav.careers;
+const pageDescription = t.pages.careers.description(siteData.name);
+const pagePath = getLocalizedPath('/careers/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const jobs = await getOpenJobs(locale);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.careers, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localizedSite,
+  items: jobs.map((job) => ({
+    name: job.data.title,
+    url: `${siteData.url}${entryPath('jobs', job)}`,
+  })),
+});
+
+const ogPath = localeOgPath(locale, 'careers');
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+  ogImage={buildOgImageUrl(ogPath, siteData.url)}
+>
+  <PageHeading
+    title={t.pages.careers.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="careersTitle">
+      {t.pages.careers.heading}
+    </Explain>
+    <Explain slot="intro" note="careersIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="careersJobs">
+    <Area title={t.pages.careers.openRoles} note={t.pages.careers.openRolesNote} size="section">
+      {jobs.length === 0 && <p>{t.pages.careers.empty}</p>}
+      <Rows
+        items={jobs.map((job) => ({
+          title: job.data.title,
+          description: job.data.description,
+          href: entryPath('jobs', job),
+          detail: jobFacts(job.data, locale),
+        }))}
+      />
+    </Area>
+  </Explain>
+  <Explain note="careersClosing">
+    <CtaBand
+      title={t.pages.careers.dontSeeRole}
+      description={t.pages.careers.alwaysInterested}
+      primaryCta={{ href: getLocalizedPath('/contact/', locale), label: t.pages.careers.reachOut }}
+    />
+  </Explain>
+</BaseLayout>

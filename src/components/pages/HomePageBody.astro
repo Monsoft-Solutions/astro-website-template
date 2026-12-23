@@ -1,0 +1,62 @@
+---
+import CaseStudiesSection from '@components/home/CaseStudiesSection.astro';
+import ContactSection from '@components/home/ContactSection.astro';
+import FeaturesSection from '@components/home/FeaturesSection.astro';
+import LatestPostsSection from '@components/home/LatestPostsSection.astro';
+import LocationsSection from '@components/home/LocationsSection.astro';
+import PricingSection from '@components/home/PricingSection.astro';
+import QuestionsSection from '@components/home/QuestionsSection.astro';
+import ServicesSection from '@components/home/ServicesSection.astro';
+import TeamSection from '@components/home/TeamSection.astro';
+import TestimonialsSection from '@components/home/TestimonialsSection.astro';
+import Hero from '@components/sections/Hero.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import { heroImage } from '@data/hero-image';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import type { Locale } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { heroActions } from '@utils/actions';
+import { isEnabled } from '@utils/features';
+import { localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const localized = resolveSiteForLocale(locale);
+const actions = heroActions(locale, isEnabled('pricing'));
+---
+
+<BaseLayout
+  searchable
+  title={`${siteData.shortName ?? siteData.name} — ${localized.tagline}`}
+  rawTitle
+  description={localized.description}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'index'), localized.url)}
+>
+  <Hero title={localized.tagline} image={heroImage && { ...heroImage, alt: heroImage.alt[locale] }}>
+    <Explain slot="title" note="heroTitle">
+      {localized.tagline}
+    </Explain>
+    <Explain slot="intro" note="heroIntro">
+      <HeroIntro
+        description={localized.description}
+        primaryCta={actions.primary}
+        secondaryCta={actions.secondary}
+      />
+    </Explain>
+  </Hero>
+  <FeaturesSection locale={locale} />
+  <ServicesSection locale={locale} />
+  <CaseStudiesSection locale={locale} />
+  <TestimonialsSection locale={locale} />
+  <PricingSection locale={locale} />
+  <QuestionsSection locale={locale} />
+  <LatestPostsSection locale={locale} />
+  <TeamSection locale={locale} />
+  <LocationsSection locale={locale} />
+  <ContactSection locale={locale} />
+</BaseLayout>

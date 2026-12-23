@@ -1,0 +1,99 @@
+---
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import TeamList from '@components/team/TeamList.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getAuthor, getAuthorIdsWithPosts } from '@utils/blog';
+import { byOrderThenName } from '@utils/collections';
+import {
+  getCollectionForLocale,
+  getLocalizedPath,
+  localeOgPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const pageTitle = t.nav.team;
+const pageDescription = t.pages.team.description(siteData.name);
+const pagePath = getLocalizedPath('/team/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const team = await getCollectionForLocale('team', locale);
+const sortedTeam = [...team].sort(byOrderThenName);
+
+const authorIdsWithPosts = await getAuthorIdsWithPosts(locale);
+const collectionItems = await Promise.all(
+  sortedTeam.map(async (member) => {
+    const author = member.data.authorRef
+      ? await getAuthor(member.data.authorRef, locale)
+      : undefined;
+    return {
+      name: member.data.name,
+      url:
+        author && authorIdsWithPosts.has(author.id)
+          ? `${siteData.url}${getLocalizedPath(`/blog/author/${author.id}/`, locale)}`
+          : pageUrl,
+    };
+  }),
+);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.team, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localizedSite,
+  items: collectionItems,
+});
+
+const ogPath = localeOgPath(locale, 'team');
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+  ogImage={buildOgImageUrl(ogPath, siteData.url)}
+>
+  <PageHeading
+    title={t.pages.team.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="teamTitle">
+      {t.pages.team.heading}
+    </Explain>
+    <Explain slot="intro" note="teamIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="teamPeople">
+    <Area note={t.pages.team.note}>
+      {sortedTeam.length === 0 ? (
+        <p>{t.pages.team.empty}</p>
+      ) : (
+        <TeamList members={sortedTeam} heading="h2" />
+      )}
+    </Area>
+  </Explain>
+</BaseLayout>

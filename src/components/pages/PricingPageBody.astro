@@ -1,0 +1,135 @@
+---
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import FaqAccordion from '@components/sections/FaqAccordion.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import PlanComparison from '@components/sections/PlanComparison.astro';
+import Plans from '@components/sections/Plans.astro';
+import { pricingByLocale } from '@data/pricing';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { planHref, pricingBandAction } from '@utils/actions';
+import { getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import {
+  buildBreadcrumbSchema,
+  buildFAQSchema,
+  buildProductSchema,
+  type SchemaObject,
+} from '@utils/jsonld';
+import type { FaqGroup } from '@utils/section-types';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localized = resolveSiteForLocale(locale);
+
+const pageTitle = t.nav.pricing;
+const pageDescription = t.pages.pricing.subheading;
+const pagePath = getLocalizedPath('/pricing/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const pricing = pricingByLocale[locale];
+const tiers = pricing.plans.map(({ ctaLabel, href, ...plan }) => ({
+  ...plan,
+  cta: {
+    href: planHref({ slug: plan.slug, href, ctaLabel }, locale),
+    label: ctaLabel ?? t.pages.pricing.talkToSales,
+  },
+}));
+const faqGroups: FaqGroup[] = [{ items: pricing.faqs }];
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: pageTitle, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+// A product without a price has nothing to offer, so a plan on request is only on the page.
+const productSchemas: SchemaObject[] = tiers.flatMap(({ amount, ...tier }) =>
+  amount === undefined
+    ? []
+    : buildProductSchema({
+        name: `${siteData.name} ${tier.name}`,
+        description: tier.description,
+        url: pageUrl,
+        site: localized,
+        slug: tier.slug,
+        offers: {
+          price: amount,
+          priceCurrency: tier.currency,
+          unit: tier.period?.replace(/^\//, ''),
+          availability: 'https://schema.org/InStock',
+          url: new URL(tier.cta.href, siteData.url).href,
+        },
+      }),
+);
+
+const faqSchema = buildFAQSchema(
+  faqGroups.flatMap((g) => g.items),
+  pageUrl,
+);
+---
+
+<BaseLayout
+  searchable
+  title={pageTitle}
+  description={pageDescription}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, ...productSchemas, faqSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'pricing'), siteData.url)}
+>
+  <PageHeading
+    title={t.pages.pricing.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="pricingTitle">
+      {t.pages.pricing.heading}
+    </Explain>
+    <Explain slot="intro" note="pricingIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="pricingPlans">
+    <Area layout="wide">
+      <Plans plans={tiers} heading="h2" />
+    </Area>
+  </Explain>
+  {pricing.comparison && (
+    <Explain note="pricingComparison">
+      <Area
+        title={t.pages.pricing.featureComparison}
+        note={t.pages.pricing.comparisonNote}
+        size="section"
+      >
+        <PlanComparison plans={tiers.map(({ name }) => name)} rows={pricing.comparison} />
+      </Area>
+    </Explain>
+  )}
+  <Explain note="pricingQuestions">
+    <Area
+      id="questions"
+      title={t.pages.pricing.questions}
+      note={t.pages.home.questions.note}
+      links={[{ href: getLocalizedPath('/faq/', locale), label: t.pages.home.questions.all }]}
+      size="section"
+    >
+      <FaqAccordion groups={faqGroups} openFirst />
+    </Area>
+  </Explain>
+  <Explain note="closing">
+    <CtaBand
+      title={t.pages.pricing.needCustom}
+      description={t.pages.pricing.customDescription}
+      primaryCta={pricingBandAction(locale)}
+    />
+  </Explain>
+</BaseLayout>

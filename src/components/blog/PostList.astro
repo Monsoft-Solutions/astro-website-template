@@ -1,0 +1,36 @@
+---
+import Rows from '@components/sections/Rows.astro';
+import { defaultLocale, type Locale } from '@i18n/index';
+import { getAuthor } from '@utils/blog';
+import { entryPath, formatDate } from '@utils/i18n';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  /** `h2` where the list sits right under the page's `h1`. */
+  heading?: 'h2' | 'h3';
+  /** Off where every article is by the person the page is about. */
+  showAuthor?: boolean;
+}
+
+const { posts, heading, showAuthor = true } = Astro.props;
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+
+const items = await Promise.all(
+  posts.map(async (post) => {
+    const { title, description, pubDate, image } = post.data;
+    const author = await getAuthor(post.data.author, currentLocale);
+    return {
+      title,
+      description,
+      image,
+      href: entryPath('blog', post),
+      detail: [...(showAuthor ? [author.data.name] : []), formatDate(pubDate, currentLocale)],
+    };
+  }),
+);
+---
+
+<div data-post-list>
+  <Rows items={items} size="small" heading={heading} />
+</div>

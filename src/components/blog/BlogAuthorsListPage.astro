@@ -1,0 +1,82 @@
+---
+import AuthorCard from '@components/blog/AuthorCard.astro';
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { authorCountLabel, getAuthorProfiles } from '@utils/blog';
+import { getLocalizedPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const profiles = await getAuthorProfiles(locale);
+// Writers first, then those who only reviewed.
+const sortedProfiles = profiles.sort(
+  (a, b) => b.written.length - a.written.length || b.reviewed.length - a.reviewed.length,
+);
+
+const pagePath = getLocalizedPath('/blog/authors/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.blog, url: `${siteData.url}${getLocalizedPath('/blog/', locale)}` },
+    { name: t.blog.authors, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: t.blog.authors,
+  description: t.pages.blogAuthors.description(siteData.name),
+  url: pageUrl,
+  site: localizedSite,
+  items: sortedProfiles.map(({ author }) => ({
+    name: author.data.name,
+    url: `${siteData.url}${getLocalizedPath(`/blog/author/${author.id}/`, locale)}`,
+  })),
+});
+---
+
+<BaseLayout
+  title={t.blog.authors}
+  description={t.pages.blogAuthors.description(siteData.name)}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+>
+  <PageHeading
+    title={t.pages.blogAuthors.heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.blog, href: getLocalizedPath('/blog/', locale) },
+      { label: t.blog.authors },
+    ]}
+  >
+    <Explain slot="title" note="authorsTitle">
+      {t.pages.blogAuthors.heading}
+    </Explain>
+    <Explain slot="intro" note="authorsIntro">
+      <HeroIntro description={t.pages.blogAuthors.meet(siteData.name)} />
+    </Explain>
+  </PageHeading>
+  <Area>
+    <ul class="grid gap-x-gap gap-y-11 sm:grid-cols-2">
+      {sortedProfiles.map(({ author, ...posts }) => (
+        <li>
+          <AuthorCard author={author} heading="h2" detail={authorCountLabel(posts, t.blog)} />
+        </li>
+      ))}
+    </ul>
+  </Area>
+</BaseLayout>

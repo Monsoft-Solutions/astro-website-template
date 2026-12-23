@@ -1,0 +1,13 @@
+---
+import type { Where } from '@explain/types';
+
+interface Props {
+  where: Where;
+}
+
+const { where } = Astro.props;
+---
+
+<p class="explain-where">
+  {where.text} <code>{where.path}</code>
+</p>

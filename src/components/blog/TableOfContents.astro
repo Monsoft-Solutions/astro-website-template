@@ -1,0 +1,53 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  /** Language of the headings, when it is not the page's. */
+  lang?: string;
+}
+
+const { headings, lang } = Astro.props;
+// Markdown gives footnotes a heading for screen readers, which is not a part of the text.
+const listed = headings.filter(
+  ({ depth, slug }) => depth >= 2 && depth <= 3 && slug !== 'footnote-label',
+);
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+{/* Closed on a phone, where the open list would push the first sentence off the screen. */}
+{listed.length > 0 && (
+  <nav aria-label={t.blog.tableOfContents} data-pagefind-ignore>
+    {(['details', 'div'] as const).map((Tag) => {
+      const Title = Tag === 'details' ? 'summary' : 'p';
+      return (
+        <Tag
+          class={
+            Tag === 'details'
+              ? 'disclosure border-y-2 border-line split:hidden'
+              : 'text-small max-split:hidden'
+          }
+        >
+          <Title class={Tag === 'details' ? 'py-5.5 text-subheading font-title' : 'font-title'}>
+            {t.blog.tableOfContents}
+          </Title>
+          <ul class={Tag === 'details' ? 'pb-6' : 'mt-1'} lang={lang}>
+            {listed.map(({ depth, slug, text }) => (
+              <li class:list={[depth === 3 && 'pl-5']}>
+                <a href={`#${slug}`} class="inline-block py-1.5">
+                  {text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Tag>
+      );
+    })}
+  </nav>
+)}

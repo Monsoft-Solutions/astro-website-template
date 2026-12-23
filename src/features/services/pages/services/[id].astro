@@ -1,0 +1,16 @@
+---
+import ServiceDetailPage from '@components/services/ServiceDetailPage.astro';
+import { defaultLocale } from '@i18n/index';
+import { getOrderedEntries } from '@utils/collections';
+import { entrySlug } from '@utils/i18n';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const entries = await getOrderedEntries('services', defaultLocale);
+  return entries.map((entry) => ({ params: { id: entrySlug(entry) }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+---
+
+<ServiceDetailPage entry={entry} locale={defaultLocale} />

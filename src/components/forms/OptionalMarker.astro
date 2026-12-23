@@ -1,0 +1,8 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+/** Most fields are required, so the few that are not say so. */
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<span class="text-small font-normal">{t.forms.optional}</span>

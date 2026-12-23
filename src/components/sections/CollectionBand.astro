@@ -1,0 +1,19 @@
+---
+import Area from '@components/sections/Area.astro';
+import type { CtaLink } from '@utils/section-types';
+
+/** Entries of a collection at the end of a page, with a link to the full list. */
+interface Props {
+  title: string;
+  link?: CtaLink;
+  size?: 'page' | 'section';
+}
+
+const { title, link, size = 'section' } = Astro.props;
+---
+
+<Area title={title} size={size} links={link && [link]} searchable={false}>
+  <div class="grid gap-x-gap gap-y-11 sm:grid-cols-2">
+    <slot />
+  </div>
+</Area>

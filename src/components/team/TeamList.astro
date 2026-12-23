@@ -1,0 +1,63 @@
+---
+import SiteImage from '@components/SiteImage.astro';
+import SocialLinks from '@components/SocialLinks.astro';
+import { defaultLocale, type Locale } from '@i18n/index';
+import { getAuthor, getAuthorIdsWithPosts } from '@utils/blog';
+import { getLocalizedPath } from '@utils/i18n';
+import type { CollectionEntry } from 'astro:content';
+
+/** One row per person, as in `Rows`: a big name and the job, and what they do beside it. */
+interface Props {
+  members: CollectionEntry<'team'>[];
+  /** `h2` where the list sits right under the page's `h1`. */
+  heading?: 'h2' | 'h3';
+}
+
+const { members, heading: Heading = 'h3' } = Astro.props;
+
+const locale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const authorIdsWithPosts = await getAuthorIdsWithPosts(locale);
+const people = await Promise.all(
+  members.map(async ({ data }) => {
+    const author = data.authorRef ? await getAuthor(data.authorRef, locale) : undefined;
+    const href =
+      author && authorIdsWithPosts.has(author.id)
+        ? getLocalizedPath(`/blog/author/${author.id}/`, locale)
+        : undefined;
+    return { ...data, href };
+  }),
+);
+---
+
+<div class="grid gap-[clamp(2.5rem,4vw,3.5rem)]">
+  {people.map(({ name, role, bio, avatar, email, social, href }) => (
+    <article
+      class:list={['grid gap-x-gap gap-y-2 sm:grid-cols-2', !avatar && 'items-baseline']}
+      data-entry
+    >
+      <Heading class="text-heading leading-none tracking-title">
+        {href ? (
+          <a href={href} class="no-underline hover:underline">
+            {name}
+          </a>
+        ) : (
+          name
+        )}
+      </Heading>
+      <div class="max-w-[27em]">
+        {avatar && (
+          <SiteImage
+            src={avatar}
+            alt=""
+            width={320}
+            height={320}
+            class="mb-5 max-sm:mt-3 aspect-square h-auto w-40 rounded-media object-cover"
+          />
+        )}
+        <p class="font-title">{role}</p>
+        <p class="mt-1.5">{bio}</p>
+        <SocialLinks social={social} email={email} />
+      </div>
+    </article>
+  ))}
+</div>

@@ -1,0 +1,47 @@
+---
+import Button from '@components/Button.astro';
+import type { Plan } from '@utils/section-types';
+
+/** Prices side by side, each a very large figure. Three fill the page; two or four also fit. */
+interface Props {
+  plans: Plan[];
+  /** Level of the names, one below the headline above them. */
+  heading?: 'h2' | 'h3';
+}
+
+const { plans, heading: Heading = 'h3' } = Astro.props;
+const columns = plans.length === 3 ? 'split:grid-cols-3' : 'lg:grid-cols-4';
+---
+
+<ul
+  class:list={[
+    'grid gap-x-gap gap-y-14 sm:-mt-14 sm:gap-y-0',
+    plans.length > 1 && 'sm:grid-cols-2',
+    columns,
+  ]}
+>
+  {plans.map(({ name, price, period, description, features = [], cta, highlighted }) => (
+    <li class="grid content-start sm:row-span-5 sm:mt-14 sm:grid-rows-subgrid">
+      <Heading class="text-subheading">{name}</Heading>
+      <p class="mt-[0.08em] mb-[0.28em] ml-[-0.03em] text-price leading-none font-title tracking-title">
+        {price}
+        {period && <span class="text-body tracking-normal">{period}</span>}
+      </p>
+      <p class="max-w-[24em] pr-4">{description}</p>
+      {features.length > 0 && (
+        <ul class="mt-8 grid content-start gap-2 pr-4">
+          {features.map((feature) => (
+            <li>{feature}</li>
+          ))}
+        </ul>
+      )}
+      <Button
+        href={cta.href}
+        variant={highlighted ? 'primary' : 'quiet'}
+        class="mt-8 justify-self-start sm:row-start-5"
+      >
+        {cta.label}
+      </Button>
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,41 @@
+---
+import { defaultLocale, type Locale, localeLabel, locales, useTranslations } from '@i18n/index';
+import type { LocaleAlternate } from '@utils/i18n';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+
+interface Props {
+  /** Per-locale URLs of the current page (same data as the hreflang links). */
+  localeAlternates: LocaleAlternate[];
+}
+
+const { localeAlternates } = Astro.props;
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+
+// A locale without a translation of this page links to its homepage, never a 404.
+const links = locales
+  .filter((locale) => locale !== currentLocale)
+  .map((locale) => {
+    const alternate = localeAlternates.find((a) => a.locale === locale);
+    return { locale, href: alternate?.path ?? getRelativeLocaleUrl(locale, '/') };
+  });
+---
+
+{links.length > 0 && (
+  <nav aria-label={t.a11y.languageSwitcher} class="text-small">
+    <ul class="flex items-center gap-5">
+      {links.map(({ locale, href }) => (
+        <li>
+          <a
+            href={href}
+            hreflang={locale}
+            lang={locale}
+            class="flex min-h-control-sm items-center no-underline hover:underline"
+          >
+            {localeLabel(locale)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}

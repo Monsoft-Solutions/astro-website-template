@@ -1,0 +1,44 @@
+---
+import Area from '@components/sections/Area.astro';
+import Plans from '@components/sections/Plans.astro';
+import { pricingByLocale } from '@data/pricing';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { planHref } from '@utils/actions';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath } from '@utils/i18n';
+
+/** The plans of `src/data/pricing.ts`, without what each includes: the pricing page says that. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale).pages;
+const plans = isEnabled('pricing') ? pricingByLocale[locale].plans : [];
+---
+
+{plans.length > 0 && (
+  <Explain note="pricing">
+    <Area
+      id="pricing"
+      title={t.home.pricing.heading}
+      note={t.pricing.subheading}
+      links={[{ href: getLocalizedPath('/pricing/', locale), label: t.home.seeIncluded }]}
+      layout="wide"
+    >
+      <Plans
+        plans={plans.map(({ name, price, period, description, ...plan }) => ({
+          name,
+          price,
+          period,
+          description,
+          cta: {
+            href: planHref(plan, locale),
+            label: plan.ctaLabel ?? t.pricing.talkToSales,
+          },
+        }))}
+      />
+    </Area>
+  </Explain>
+)}

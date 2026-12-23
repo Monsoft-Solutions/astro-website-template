@@ -1,0 +1,31 @@
+---
+import LocationCard from '@components/locations/LocationCard.astro';
+import CollectionBand from '@components/sections/CollectionBand.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getOrderedEntries } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath } from '@utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, all } = useTranslations(locale).pages.home.locations;
+const locations = isEnabled('locations') ? await getOrderedEntries('locations', locale) : [];
+---
+
+{locations.length > 0 && (
+  <Explain note="homePlaces">
+    <CollectionBand
+      size="page"
+      title={heading}
+      link={{ href: getLocalizedPath('/locations/', locale), label: all }}
+    >
+      {locations.map((location) => (
+        <LocationCard location={location} />
+      ))}
+    </CollectionBand>
+  </Explain>
+)}

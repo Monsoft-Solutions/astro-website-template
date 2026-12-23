@@ -1,0 +1,84 @@
+---
+import Button from '@components/Button.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { analyticsEnabled, CONSENT_STORAGE_KEY } from '@utils/analytics';
+import { getLocalizedPath } from '@utils/i18n';
+
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+const privacyHref = getLocalizedPath('/privacy/', currentLocale);
+
+/**
+ * Any element with `data-consent-open` (e.g. the footer "Cookie settings"
+ * link) re-opens the banner so visitors can withdraw consent at any time.
+ * Declining also expires GA cookies already set under a previous accept.
+ */
+const bannerScript = `(function(){
+  var STORAGE_KEY=${JSON.stringify(CONSENT_STORAGE_KEY)};
+  var banner=document.getElementById('cookie-consent');
+  if(!banner) return;
+  var current;
+  try{current=localStorage.getItem(STORAGE_KEY);}catch(_){current=null;}
+  if(!current){banner.hidden=false;}
+  function clearGaCookies(){
+    var host=location.hostname.split('.');
+    var domains=[''];
+    for(var i=0;i<host.length-1;i++){domains.push(';domain=.'+host.slice(i).join('.'));}
+    document.cookie.split(';').forEach(function(c){
+      var name=c.split('=')[0].trim();
+      if(name==='_ga'||name.indexOf('_ga_')===0||name==='_gid'||name==='_gat'){
+        domains.forEach(function(d){document.cookie=name+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+d;});
+      }
+    });
+  }
+  function handle(choice){
+    try{localStorage.setItem(STORAGE_KEY,choice);}catch(_){}
+    banner.hidden=true;
+    if(typeof window.setAnalyticsConsent==='function'){
+      window.setAnalyticsConsent(choice==='accepted');
+    }
+    if(choice==='declined'){clearGaCookies();}
+  }
+  banner.querySelectorAll('[data-consent-action]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      handle(btn.getAttribute('data-consent-action')==='accept'?'accepted':'declined');
+    });
+  });
+  document.querySelectorAll('[data-consent-open]').forEach(function(el){
+    el.hidden=false;
+    el.addEventListener('click',function(){
+      banner.hidden=false;
+      var first=banner.querySelector('button');
+      if(first){first.focus();}
+    });
+  });
+})();`;
+---
+
+{analyticsEnabled && (
+  <>
+    <section
+      id="cookie-consent"
+      aria-labelledby="cookie-consent-title"
+      aria-describedby="cookie-consent-desc"
+      hidden
+      class="fixed inset-x-gutter bottom-[calc(var(--spacing-action-bar)+max(1rem,env(safe-area-inset-bottom)))] z-40 rounded-control border-2 border-line bg-surface p-5 sm:right-[max(var(--spacing-gutter),(100%-var(--container-page))/2)] sm:left-auto sm:w-[28rem]"
+    >
+      <h2 id="cookie-consent-title" class="text-subheading">
+        {t.consent.title}
+      </h2>
+      <p id="cookie-consent-desc" class="mt-2 text-small">
+        {t.consent.description} <a href={privacyHref}>{t.consent.privacyLinkLabel}</a>.
+      </p>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <Button variant="secondary" size="sm" data-consent-action="decline">
+          {t.consent.decline}
+        </Button>
+        <Button variant="secondary" size="sm" data-consent-action="accept">
+          {t.consent.accept}
+        </Button>
+      </div>
+    </section>
+    <script is:inline set:html={bannerScript} />
+  </>
+)}

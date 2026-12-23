@@ -1,0 +1,16 @@
+---
+import { explainsPage } from '@explain/pages';
+import { Font } from 'astro:assets';
+
+import css from './explain.css?inline';
+import { explainFont } from './font';
+
+/** Styles and code font of this layer, kept out of the site's stylesheet. */
+---
+
+{explainsPage(Astro) && (
+  <>
+    <Font cssVariable={explainFont.cssVariable as '--font-body'} />
+    <style is:inline set:html={css} />
+  </>
+)}

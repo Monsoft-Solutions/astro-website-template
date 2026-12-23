@@ -1,0 +1,27 @@
+---
+import Form from '@components/forms/Form.astro';
+import Input from '@components/forms/Input.astro';
+import SubmitButton from '@components/forms/SubmitButton.astro';
+import TurnstileWidget from '@components/forms/TurnstileWidget.astro';
+import BaseLayout from '@layouts/BaseLayout.astro';
+
+import RequestForm from './RequestForm.astro';
+---
+
+<BaseLayout
+  title="Form fixtures"
+  description="Two copies of one form and a different one."
+  noindex
+  actionBar={false}
+>
+  <div class="mx-auto max-w-xl space-y-16 px-4 py-24">
+    <h1>Form fixtures</h1>
+    <RequestForm id="request-top" />
+    <RequestForm id="request-bottom" />
+    <Form id="signup" action="/api/e2e-signup" successMessage="Signed up">
+      <Input form="signup" name="email" type="email" label="Email" required />
+      <TurnstileWidget />
+      <SubmitButton>Sign up</SubmitButton>
+    </Form>
+  </div>
+</BaseLayout>

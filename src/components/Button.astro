@@ -1,0 +1,41 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { isExternalHref } from '@utils/links';
+import type { HTMLAttributes } from 'astro/types';
+
+/**
+ * Every call to action. With `href` it is a link, without it a button. A full URL opens in a new
+ * tab and says so to screen readers. Looks come from the `.btn` classes and the tokens in
+ * `src/styles/global.css`; it adapts to the surface around it.
+ */
+interface Props extends Omit<HTMLAttributes<'a'>, 'type'> {
+  /** `primary` for the one action that matters most in its area; `quiet` looks like a link. */
+  variant?: 'primary' | 'secondary' | 'quiet';
+  size?: 'sm' | 'md';
+  /** Only without `href`. */
+  type?: 'button' | 'submit';
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  href,
+  target = typeof href === 'string' && isExternalHref(href) ? '_blank' : undefined,
+  rel = target === '_blank' ? 'noopener noreferrer' : undefined,
+  class: className,
+  ...rest
+} = Astro.props;
+const Tag = href ? 'a' : 'button';
+const attributes = href ? { href, target, rel } : { type };
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<Tag
+  class:list={['btn', `btn-${variant}`, size === 'sm' && 'btn-sm', className]}
+  {...attributes}
+  {...rest}
+>
+  <slot />
+  {target === '_blank' && <span class="sr-only">{t.a11y.newTab}</span>}
+</Tag>

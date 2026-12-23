@@ -1,0 +1,92 @@
+---
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Points from '@components/sections/Points.astro';
+import Story from '@components/sections/Story.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { mainAction } from '@utils/actions';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildAboutPageSchema, buildBreadcrumbSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const { story, closing } = t.pages.about;
+const localized = resolveSiteForLocale(locale);
+
+const pagePath = getLocalizedPath('/about/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+const pageTitle = t.nav.about;
+const pageDescription = t.pages.about.intro(siteData.name);
+
+const breadcrumb = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: pageTitle, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const aboutPage = buildAboutPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localized,
+});
+---
+
+<BaseLayout
+  searchable
+  title={pageTitle}
+  description={pageDescription}
+  webPageOverride={aboutPage}
+  hasBreadcrumb
+  extraSchemas={[breadcrumb]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'about'), siteData.url)}
+>
+  <PageHeading
+    title={t.pages.about.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="aboutTitle">
+      {t.pages.about.heading}
+    </Explain>
+    <Explain slot="intro" note="aboutIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="aboutStory">
+    <Area title={story.heading} size="section">
+      <Story steps={story.steps} />
+    </Area>
+  </Explain>
+  <Explain note="aboutValues">
+    <Area title={t.pages.about.ourValues} note={t.pages.about.valuesNote} size="section">
+      <Points
+        items={t.pages.about.values.map(({ title, desc }) => ({ title, description: desc }))}
+      />
+    </Area>
+  </Explain>
+  <Explain note="closing">
+    <CtaBand
+      title={closing.heading}
+      description={closing.note}
+      primaryCta={mainAction(locale)}
+      secondaryCta={
+        isEnabled('team')
+          ? { href: getLocalizedPath('/team/', locale), label: t.pages.home.team.all }
+          : undefined
+      }
+    />
+  </Explain>
+</BaseLayout>

@@ -1,0 +1,225 @@
+---
+import Button from '@components/Button.astro';
+import LanguageSwitcher from '@components/LanguageSwitcher.astro';
+import Logo from '@components/Logo.astro';
+import { type ContactInfo, siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import ExplainMemory from '@explain/ExplainMemory.astro';
+import ExplainSwitch from '@explain/ExplainSwitch.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { callAction, primaryActionLink } from '@utils/actions';
+import { phoneLabel } from '@utils/contact';
+import { getLocalizedPath, type LocaleAlternate } from '@utils/i18n';
+import { type HeaderLink, resolveHeaderNavigation } from '@utils/navigation';
+import { Icon } from 'astro-icon/components';
+
+/**
+ * Configured in `siteData.header`, `siteData.logo.header`, `siteData.primaryAction` and
+ * `src/data/navigation.ts`. The background is solid on purpose: a `backdrop-filter` here would
+ * trap the fixed menu panel inside the bar.
+ */
+interface Props {
+  /** Per-locale URLs of the current page, resolved by BaseLayout. */
+  localeAlternates: LocaleAlternate[];
+  contact: ContactInfo;
+}
+
+const { localeAlternates, contact } = Astro.props;
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+const { surface, showPhone, showAction } = siteData.header;
+const items = await resolveHeaderNavigation(currentLocale, Astro.url.pathname);
+const call = showPhone
+  ? callAction(currentLocale, { contact, primaryAction: siteData.primaryAction })
+  : undefined;
+const action = showAction ? primaryActionLink(currentLocale) : undefined;
+
+const linkAttributes = (link: HeaderLink) => ({
+  href: link.href,
+  target: link.external ? '_blank' : undefined,
+  rel: link.external ? 'noopener noreferrer' : undefined,
+  'aria-current': link.current ? ('page' as const) : undefined,
+});
+// The page you are on is not something to click, so it loses the link color.
+const linkClass = (current: boolean) =>
+  current ? 'text-ink no-underline' : 'no-underline hover:underline';
+---
+
+<header
+  data-site-header
+  class:list={[
+    'sticky top-0 z-50 px-gutter pt-[env(safe-area-inset-top)] print:static',
+    surface === 'inverse' ? 'surface-inverse' : 'bg-surface',
+  ]}
+>
+  <div
+    data-header-bar
+    class="mx-auto flex h-header-row max-w-page items-center gap-3 sm:gap-6 xl:gap-5"
+  >
+    <a
+      href={getLocalizedPath('/', currentLocale)}
+      class="mr-auto min-w-0 no-underline xl:min-w-min"
+    >
+      <Logo surface={surface} loading="eager" />
+    </a>
+
+    <nav aria-label={t.a11y.mainNavigation} class="hidden xl:block">
+      <ul class="flex items-center gap-5 text-small whitespace-nowrap">
+        {items.map((item) => (
+          <li>
+            {'links' in item ? (
+              <details name="header-menu" data-dropdown class="group relative">
+                <summary
+                  class:list={[
+                    'flex min-h-control-sm cursor-pointer list-none items-center gap-1 hover:underline [&::-webkit-details-marker]:hidden',
+                    item.current ? 'text-ink' : 'text-link hover:text-link-hover',
+                  ]}
+                >
+                  {item.label}
+                  <Icon
+                    class="size-4 group-open:rotate-180"
+                    name="lucide:chevron-down"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <ul class="absolute top-full -left-4.5 max-h-[calc(100dvh-var(--spacing-header)-2rem)] min-w-52 overflow-y-auto rounded-control border-2 border-line bg-surface py-2">
+                  {item.links.map((link) => (
+                    <li>
+                      <a
+                        {...linkAttributes(link)}
+                        class:list={[
+                          'flex min-h-control-sm items-center px-4',
+                          linkClass(link.current),
+                        ]}
+                      >
+                        {link.label}
+                        {link.external && <span class="sr-only">{t.a11y.newTab}</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : (
+              <a
+                {...linkAttributes(item)}
+                class:list={['flex min-h-control-sm items-center', linkClass(item.current)]}
+              >
+                {item.label}
+                {item.external && <span class="sr-only">{t.a11y.newTab}</span>}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="flex shrink-0 items-center gap-4 xl:hidden">
+      {call && (
+        <a href={call.href} aria-label={call.ariaLabel} class="grid size-11 place-items-center">
+          <Icon class="size-5" name={call.icon} aria-hidden="true" />
+        </a>
+      )}
+      <details data-mobile-menu class="group">
+        <summary class="flex min-h-control-sm min-w-11 cursor-pointer list-none items-center justify-end text-button font-button text-link hover:text-link-hover [&::-webkit-details-marker]:hidden">
+          <span class="group-open:hidden">{t.auth.menu}</span>
+          <span class="hidden group-open:inline">{t.auth.close}</span>
+        </summary>
+        <div class="fixed inset-x-0 top-header bottom-0 z-10 flex flex-col justify-between gap-8 overflow-y-auto overscroll-contain bg-surface px-gutter pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <nav aria-label={t.a11y.mobileNavigation}>
+            <ul>
+              {items.map((item) => (
+                <li>
+                  {'links' in item ? (
+                    <>
+                      <p class="pt-5 pb-1 font-title">{item.label}</p>
+                      <ul class="gap-x-gap sm:columns-2">
+                        {item.links.map((link) => (
+                          <li>
+                            <a
+                              {...linkAttributes(link)}
+                              class:list={[
+                                'flex min-h-11 items-center text-subheading',
+                                linkClass(link.current),
+                              ]}
+                            >
+                              {link.label}
+                              {link.external && <span class="sr-only">{t.a11y.newTab}</span>}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <a
+                      {...linkAttributes(item)}
+                      class:list={[
+                        'flex min-h-14 items-center text-menu font-title',
+                        linkClass(item.current),
+                      ]}
+                    >
+                      {item.label}
+                      {item.external && <span class="sr-only">{t.a11y.newTab}</span>}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div class="grid gap-3">
+            <LanguageSwitcher localeAlternates={localeAlternates} />
+            {action && (
+              <Explain note="action" class="w-full">
+                <Button href={action.href} class="w-full">
+                  {action.label}
+                </Button>
+              </Explain>
+            )}
+            {call && (
+              <Button variant="secondary" href={call.href} aria-label={call.ariaLabel}>
+                <Icon class="size-4" name={call.icon} aria-hidden="true" />
+                {phoneLabel(contact)}
+              </Button>
+            )}
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <ExplainSwitch />
+
+    <div class="hidden xl:contents">
+      <LanguageSwitcher localeAlternates={localeAlternates} />
+      {/* When the bar is full, the number wraps out of sight and leaves the icon. */}
+      {call && (
+        <a
+          href={call.href}
+          aria-label={call.ariaLabel}
+          class="flex h-8 min-w-6 shrink-999 flex-wrap justify-end gap-x-2 overflow-hidden text-small leading-8 whitespace-nowrap no-underline hover:underline"
+        >
+          <Icon class="h-8 w-4" name={call.icon} aria-hidden="true" />
+          <span>{phoneLabel(contact)}</span>
+        </a>
+      )}
+      {action && (
+        <Explain note="action" variant="secondary" size="sm">
+          <Button
+            href={action.href}
+            variant="secondary"
+            size="sm"
+            class="whitespace-nowrap"
+            data-header-action
+          >
+            {action.label}
+          </Button>
+        </Explain>
+      )}
+    </div>
+  </div>
+  <ExplainMemory />
+</header>
+
+<script>
+  import { initHeader } from '@utils/header-client';
+
+  initHeader();
+</script>

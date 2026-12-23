@@ -1,0 +1,116 @@
+---
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  entrySlug,
+  formatDate,
+  getCollectionForLocale,
+  getLocalizedPath,
+  localeOgPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const pageTitle = t.nav.changelog;
+const pageDescription = t.pages.changelog.description(siteData.name);
+const pagePath = getLocalizedPath('/changelog/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const localeEntries = await getCollectionForLocale('changelog', locale);
+const entries = localeEntries.toSorted((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const releases = await Promise.all(
+  entries.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  }),
+);
+
+type Entry = CollectionEntry<'changelog'>;
+const details = ({ data }: Entry) => [
+  t.pages.changelog.types[data.type],
+  ...(data.breaking ? [t.pages.changelog.breaking] : []),
+  ...(data.version ? [data.version] : []),
+];
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: pageTitle, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localizedSite,
+  items: entries.map((entry) => ({
+    name: [entry.data.version, entry.data.summary].filter(Boolean).join(' — '),
+    url: `${pageUrl}#${entrySlug(entry)}`,
+  })),
+});
+---
+
+<BaseLayout
+  searchable
+  title={pageTitle}
+  description={pageDescription}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'changelog'), siteData.url)}
+>
+  <PageHeading
+    title={t.pages.changelog.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="changelogTitle">
+      {t.pages.changelog.heading}
+    </Explain>
+    <Explain slot="intro" note="changelogIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  <Explain note="changelogEntries">
+    <Area note={t.pages.changelog.note}>
+      {releases.length === 0 && <p>{t.pages.changelog.empty}</p>}
+      <ol class="grid gap-[clamp(2.5rem,4vw,3.5rem)]">
+        {releases.map(({ entry, Content }) => (
+          <li
+            id={entrySlug(entry)}
+            class="grid items-baseline gap-x-gap gap-y-2 sm:grid-cols-2"
+            data-entry
+          >
+            <h2 class="text-subheading">{entry.data.summary}</h2>
+            <div class="max-w-[27em]">
+              <div class="prose text-body">
+                <Content />
+              </div>
+              <p class="mt-2 text-small">
+                {details(entry).join(', ')},{' '}
+                <time datetime={entry.data.date.toISOString()}>
+                  {formatDate(entry.data.date, locale)}
+                </time>
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Area>
+  </Explain>
+</BaseLayout>

@@ -1,0 +1,126 @@
+---
+import { footerNavigation } from '@data/navigation';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { analyticsEnabled } from '@utils/analytics';
+import { addressLines, phoneHref, phoneLabel } from '@utils/contact';
+import { creditHref } from '@utils/credits';
+import { navLabel } from '@utils/i18n';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+const { footer, consent } = t;
+const { contact, legal, social, credits } = siteData;
+const address = addressLines(contact);
+const linkClass = 'inline-block py-2';
+const [mailbox, mailDomain = ''] = contact.email?.split('@') ?? [];
+const titleClass = 'mb-1 text-small font-title';
+---
+
+<footer
+  class:list={[
+    'px-gutter pt-[calc(var(--spacing-section)*2)] pb-[max(3rem,env(safe-area-inset-bottom))]',
+    siteData.footer.surface === 'inverse' ? 'surface-inverse pt-section' : 'bg-surface',
+  ]}
+>
+  <div class="mx-auto max-w-page text-small">
+    <div class="grid grid-cols-12 gap-x-gap">
+      <div class="col-span-full mb-12 text-body split:col-span-4 split:mb-0 split:pr-[12%]">
+        <Explain note="footer">
+          <p class="max-w-[32em]">{footer.note}</p>
+        </Explain>
+      </div>
+      <div class="col-span-full grid grid-cols-2 gap-x-gap gap-y-8 md:grid-cols-4 split:col-start-5 split:grid-cols-2 xl:grid-cols-4">
+        {footerNavigation.map((section) => (
+          <div>
+            <p class={titleClass}>{footer[section.titleKey]}</p>
+            <ul>
+              {section.links.map((link) => (
+                <li>
+                  <a href={getRelativeLocaleUrl(currentLocale, link.href)} class={linkClass}>
+                    {navLabel(t, link.key)}
+                  </a>
+                </li>
+              ))}
+              {section.titleKey === 'legal' && analyticsEnabled && (
+                <li>
+                  <button
+                    type="button"
+                    data-consent-open
+                    hidden
+                    class="cursor-pointer py-2 text-left text-link underline decoration-1 underline-offset-[0.2em] hover:text-link-hover hover:decoration-2"
+                  >
+                    {consent.settings}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+        ))}
+        <div>
+          <p class={titleClass}>{footer.visit}</p>
+          {address.length > 0 && (
+            <address class="py-2">
+              <Explain note="address">
+                {address.map((line) => (
+                  <span class="block">{line}</span>
+                ))}
+              </Explain>
+            </address>
+          )}
+          <ul>
+            {contact.phone && (
+              <li>
+                <a href={phoneHref(contact.phone)} class={linkClass}>
+                  {phoneLabel(contact)}
+                </a>
+              </li>
+            )}
+            {contact.email && (
+              <li>
+                <a href={`mailto:${contact.email}`} class:list={[linkClass, 'wrap-anywhere']}>
+                  {[mailbox, <wbr />, `@${mailDomain}`]}
+                </a>
+              </li>
+            )}
+            {social.map((link) => (
+              <li>
+                <a
+                  href={link.url}
+                  class={linkClass}
+                  aria-label={link.label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.platform}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-stack grid gap-2">
+      {footer.notice && (
+        <p>
+          <Explain note="notice">{footer.notice}</Explain>
+        </p>
+      )}
+      <p>
+        &copy; {legal.year}
+        {legal.company.replace(/\.$/, '')}. {footer.allRightsReserved}
+      </p>
+      {credits && (
+        <p>
+          {footer.builtBy}{' '}
+          <a href={creditHref(credits, siteData.url)} target="_blank" rel="noopener">
+            {credits.name}
+          </a>
+        </p>
+      )}
+    </div>
+  </div>
+</footer>

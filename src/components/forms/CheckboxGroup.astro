@@ -1,0 +1,47 @@
+---
+import FieldMessages from '@components/forms/FieldMessages.astro';
+import OptionalMarker from '@components/forms/OptionalMarker.astro';
+import { controlAttributes, type FieldProps, hintId } from '@utils/form-fields';
+
+/**
+ * Checkboxes that share a `name`, under one legend with one hint and error. Read them with
+ * `checkboxGroup()` from `@utils/forms`. `required` only marks the legend: the native
+ * attribute would demand every box, so the schema's `.min(1)` is what requires a choice.
+ * The browser tests read `data-required` to fill the group.
+ */
+interface Props extends Omit<FieldProps, 'id' | 'class'> {
+  options: readonly { value: string; label: string }[];
+}
+
+const { form, name, label, hint, required, requiredMessage, options } = Astro.props;
+// The first box carries the group's id, which is where `form-client` shows the error.
+const { id, 'aria-describedby': describedBy } = controlAttributes({ form, name, hint });
+---
+
+<fieldset aria-describedby={describedBy} data-required={required ? '' : undefined}>
+  <legend class="text-label font-title">
+    {label}
+    {!required && <OptionalMarker />}
+  </legend>
+  {hint && (
+    <p id={hintId(id)} class="text-small">
+      {hint}
+    </p>
+  )}
+  <div class="mt-3 space-y-3">
+    {options.map((option, index) => (
+      <label class="flex items-start gap-3">
+        <input
+          type="checkbox"
+          id={index === 0 ? id : `${id}-${index + 1}`}
+          name={name}
+          value={option.value}
+          aria-describedby={describedBy}
+          class="mt-0.5 size-6 shrink-0 scroll-mt-4 accent-action aria-invalid:outline-2 aria-invalid:outline-error"
+        />
+        <span>{option.label}</span>
+      </label>
+    ))}
+  </div>
+  <FieldMessages fieldId={id} required={requiredMessage} />
+</fieldset>

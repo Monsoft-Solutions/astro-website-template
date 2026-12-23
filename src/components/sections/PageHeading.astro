@@ -1,0 +1,35 @@
+---
+import Breadcrumbs from '@components/Breadcrumbs.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import type { CtaLink } from '@utils/section-types';
+
+/**
+ * Top of every page but the home: where you are, what the page is for, and one sentence. As in
+ * `Hero`, the `title` and `intro` slots replace the props.
+ */
+interface Props {
+  breadcrumbs?: { label: string; href?: string }[];
+  title: string;
+  description?: string;
+  primaryCta?: CtaLink;
+  secondaryCta?: CtaLink;
+}
+
+const { breadcrumbs, title, description, primaryCta, secondaryCta } = Astro.props;
+---
+
+<header class="px-gutter pt-[clamp(2rem,3.2vw,3rem)] pb-[calc(var(--spacing-section)/2)]">
+  <div class="mx-auto max-w-page">
+    {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+    <h1>
+      <slot name="title">{title}</slot>
+    </h1>
+    <div class="pt-[clamp(2rem,4vw,3.75rem)]">
+      <slot name="intro">
+        <HeroIntro description={description} primaryCta={primaryCta} secondaryCta={secondaryCta}>
+          <slot />
+        </HeroIntro>
+      </slot>
+    </div>
+  </div>
+</header>

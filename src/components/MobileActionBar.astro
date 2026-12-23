@@ -1,0 +1,43 @@
+---
+import Button from '@components/Button.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import type { ActionLink } from '@utils/actions';
+import { Icon } from 'astro-icon/components';
+
+/** Rendered by BaseLayout from `siteData.actionBar`. Its height is the `action-bar` token. */
+interface Props {
+  actions: ActionLink[];
+  chatLauncher?: boolean;
+}
+
+const { actions, chatLauncher = false } = Astro.props;
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+// Next to a chat button, equal widths and the page margin would leave no room for the longest label.
+const itemWidth = chatLauncher ? 'flex-auto' : 'flex-1';
+---
+
+<nav
+  aria-label={t.a11y.quickActions}
+  data-quick-actions
+  data-pagefind-ignore
+  class:list={[
+    'fixed inset-x-0 bottom-0 z-30 h-action-bar border-t-2 border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden',
+    chatLauncher ? 'pr-chat-launcher pl-3' : 'px-gutter',
+  ]}
+>
+  <ul class:list={['flex h-full items-center', chatLauncher ? 'gap-1' : 'gap-2']}>
+    {actions.map((action, index) => (
+      <li class:list={['min-w-0', itemWidth]}>
+        <Button
+          href={action.href}
+          aria-label={action.ariaLabel}
+          variant={index === 0 ? 'primary' : 'secondary'}
+          class="h-12 w-full flex-col gap-0.5 px-0.5 py-0 text-action-bar"
+        >
+          <Icon class="h-4 w-4 shrink-0" name={action.icon} aria-hidden="true" />
+          <span class="leading-none">{action.label}</span>
+        </Button>
+      </li>
+    ))}
+  </ul>
+</nav>

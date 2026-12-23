@@ -1,0 +1,14 @@
+---
+import BlogPostPage from '@components/blog/BlogPostPage.astro';
+import { entrySlug, getCollectionForLocale } from '@utils/i18n';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const posts = await getCollectionForLocale('blog', 'es', ({ data }) => !data.draft);
+  return posts.map((post) => ({ params: { id: entrySlug(post) }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props;
+---
+
+<BlogPostPage post={post} locale="es" />

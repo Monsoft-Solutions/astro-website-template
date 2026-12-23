@@ -1,0 +1,29 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+/**
+ * Use it for every picture. Imported files (`@assets/…`) are converted to WebP in several widths
+ * (`image.layout` in `astro.config.mjs`); a path into `public/` is served as it is, so it gets
+ * no `srcset` that would list the same file over and over.
+ */
+interface Props {
+  src: ImageMetadata | string;
+  alt: string;
+  width: number;
+  height: number;
+  /** For the largest picture in view when the page opens: loads first instead of lazily. */
+  priority?: boolean;
+  /** Width on screen, when it is clearly narrower than `width` and than the screen. */
+  sizes?: string;
+  class?: string;
+}
+
+const { src, ...rest } = Astro.props;
+---
+
+{typeof src === 'string' ? (
+  <Image src={src} {...rest} layout="none" />
+) : (
+  <Image src={src} {...rest} />
+)}

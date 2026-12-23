@@ -1,0 +1,48 @@
+---
+import FieldMessages from '@components/forms/FieldMessages.astro';
+import OptionalMarker from '@components/forms/OptionalMarker.astro';
+import { controlAttributes, type FieldProps, hintId } from '@utils/form-fields';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends FieldProps, Omit<HTMLAttributes<'input'>, keyof FieldProps | 'type'> {}
+
+const {
+  form,
+  name,
+  label,
+  hint,
+  required,
+  requiredMessage,
+  id,
+  class: className,
+  ...rest
+} = Astro.props;
+const describedBy = rest['aria-describedby'];
+const attributes = {
+  ...rest,
+  ...controlAttributes({ form, name, hint, required, id, describedBy }),
+};
+---
+
+<div>
+  <label for={attributes.id} class="flex items-start gap-3">
+    <input
+      type="checkbox"
+      class:list={[
+        'mt-0.5 size-6 shrink-0 scroll-mt-4 accent-action aria-invalid:outline-2 aria-invalid:outline-error',
+        className,
+      ]}
+      {...attributes}
+    />
+    <span>
+      {label}
+      {!required && <OptionalMarker />}
+    </span>
+  </label>
+  {hint && (
+    <p id={hintId(attributes.id)} class="mt-1 text-small">
+      {hint}
+    </p>
+  )}
+  <FieldMessages fieldId={attributes.id} required={requiredMessage} />
+</div>

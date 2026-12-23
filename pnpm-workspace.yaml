@@ -1,0 +1,12 @@
+packages:
+  - '.'
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true
+overrides:
+  # svgo (through astro) still pins css-what 7, which has two advisories
+  css-what: ^8.1.0
+  # Its css-select 6 pins domutils 3, which has six advisories. Drop this with css-select 7.
+  domutils: ^4.1.0

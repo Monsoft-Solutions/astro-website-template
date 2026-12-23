@@ -1,0 +1,19 @@
+---
+import type { StoryStep } from '@utils/section-types';
+
+/** One job in a few large sentences, each with a short name: before, the work, after. */
+interface Props {
+  steps: StoryStep[];
+}
+
+const { steps } = Astro.props;
+---
+
+<dl class="grid gap-9">
+  {steps.map(({ name, text }) => (
+    <div class="grid items-baseline gap-x-gap gap-y-2 sm:grid-cols-[1fr_3fr]">
+      <dt class="font-title">{name}</dt>
+      <dd class="text-lead text-pretty">{text}</dd>
+    </div>
+  ))}
+</dl>

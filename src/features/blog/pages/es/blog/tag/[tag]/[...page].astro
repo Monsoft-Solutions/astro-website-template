@@ -1,0 +1,16 @@
+---
+import BlogTermPage from '@components/blog/BlogTermPage.astro';
+import { getAllTags, getPublishedPostsForLocale } from '@utils/blog';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getPublishedPostsForLocale('es');
+  return getAllTags(posts).flatMap((term) =>
+    paginate(term.posts, { params: { tag: term.slug }, props: { term }, pageSize: 9 }),
+  );
+}) satisfies GetStaticPaths;
+
+const { page, term } = Astro.props;
+---
+
+<BlogTermPage kind="tag" term={term} page={page} locale="es" />

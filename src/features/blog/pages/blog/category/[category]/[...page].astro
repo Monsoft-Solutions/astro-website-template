@@ -1,0 +1,17 @@
+---
+import BlogTermPage from '@components/blog/BlogTermPage.astro';
+import { defaultLocale } from '@i18n/index';
+import { getAllCategories, getPublishedPostsForLocale } from '@utils/blog';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getPublishedPostsForLocale(defaultLocale);
+  return getAllCategories(posts).flatMap((term) =>
+    paginate(term.posts, { params: { category: term.slug }, props: { term }, pageSize: 9 }),
+  );
+}) satisfies GetStaticPaths;
+
+const { page, term } = Astro.props;
+---
+
+<BlogTermPage kind="category" term={term} page={page} locale={defaultLocale} />

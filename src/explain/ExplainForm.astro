@@ -1,0 +1,71 @@
+---
+import type { FormNote } from '@explain/types';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+
+/** Looks like the contact form but sends nothing: no `<form>`, no names, ids of its own. */
+interface Props {
+  form: FormNote;
+}
+
+const { name, email, message, button } = Astro.props.form;
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+---
+
+<div class="grid max-w-form gap-7">
+  {/* Without JavaScript the page opens here again after the form is sent. */}
+  <noscript>
+    <p>{t.forms.noScript}</p>
+  </noscript>
+  <div>
+    <label for="explain-name" class="block text-label font-title">
+      {name.label}
+    </label>
+    <p id="explain-name-hint" class="text-small">
+      {name.hint}
+    </p>
+    <input
+      id="explain-name"
+      type="text"
+      autocomplete="off"
+      class="control mt-2.5"
+      aria-describedby="explain-name-hint"
+    />
+  </div>
+  <div>
+    <label for="explain-email" class="block text-label font-title">
+      {email.label}
+    </label>
+    <p id="explain-email-hint" class="text-small">
+      {email.hint}
+    </p>
+    <input
+      id="explain-email"
+      type="text"
+      autocomplete="off"
+      value={email.value}
+      class="control mt-2.5"
+      aria-invalid="true"
+      aria-describedby="explain-email-hint explain-email-error"
+    />
+    <p id="explain-email-error" class="mt-2 text-small font-title text-error">
+      {email.error}
+    </p>
+  </div>
+  <div>
+    <label for="explain-message" class="block text-label font-title">
+      {message.label}
+    </label>
+    <p id="explain-message-hint" class="text-small">
+      {message.hint}
+    </p>
+    <textarea
+      id="explain-message"
+      rows={5}
+      class="control mt-2.5 resize-y"
+      aria-describedby="explain-message-hint"
+    ></textarea>
+  </div>
+  <button type="button" data-explain-show class="btn btn-primary justify-self-start max-sm:w-full">
+    {button}
+  </button>
+</div>

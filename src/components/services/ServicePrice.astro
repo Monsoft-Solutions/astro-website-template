@@ -1,0 +1,27 @@
+---
+import { type Locale, useTranslations } from '@i18n/index';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath } from '@utils/i18n';
+
+/** What a service costs, as large as a headline, and the way to the other prices. */
+interface Props {
+  label?: string;
+  locale: Locale;
+}
+
+const { label, locale } = Astro.props;
+const t = useTranslations(locale).pages;
+const NBSP = '\u{A0}';
+---
+
+{label && (
+  <p class="text-heading leading-none font-title tracking-title">
+    <span class="sr-only">{t.services.price}:</span>
+    {label.split(' / ').join(` /${NBSP}`)}
+  </p>
+)}
+{isEnabled('pricing') && (
+  <p>
+    <a href={getLocalizedPath('/pricing/', locale)}>{t.home.seePricing}</a>
+  </p>
+)}

@@ -1,0 +1,30 @@
+---
+import Area from '@components/sections/Area.astro';
+import FaqAccordion from '@components/sections/FaqAccordion.astro';
+import { faqsByLocale } from '@data/faqs';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getLocalizedPath } from '@utils/i18n';
+
+/** The first four questions of `src/data/faqs.ts`. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, note, all } = useTranslations(locale).pages.home.questions;
+const items = faqsByLocale[locale].slice(0, 4);
+---
+
+{items.length > 0 && (
+  <Explain note="questions">
+    <Area
+      id="questions"
+      title={heading}
+      note={note}
+      links={[{ href: getLocalizedPath('/faq/', locale), label: all }]}
+    >
+      <FaqAccordion groups={[{ items }]} openFirst />
+    </Area>
+  </Explain>
+)}

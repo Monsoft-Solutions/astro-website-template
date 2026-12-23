@@ -1,0 +1,25 @@
+---
+import PostList from '@components/blog/PostList.astro';
+import Area from '@components/sections/Area.astro';
+import Explain from '@explain/Explain.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { getLocalizedPath } from '@utils/i18n';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+const all = { href: getLocalizedPath('/blog/', currentLocale), label: t.pages.home.posts.all };
+---
+
+{posts.length > 0 && (
+  <Explain note="relatedPosts">
+    <Area title={t.blog.related} size="section" links={[all]} searchable={false}>
+      <PostList posts={posts} />
+    </Area>
+  </Explain>
+)}

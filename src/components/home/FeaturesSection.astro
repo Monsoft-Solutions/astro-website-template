@@ -1,0 +1,20 @@
+---
+import Area from '@components/sections/Area.astro';
+import Points from '@components/sections/Points.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { mainAction } from '@utils/actions';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, note, items } = useTranslations(locale).pages.home.features;
+---
+
+<Explain note="features">
+  <Area id="features" title={heading} note={note} links={[mainAction(locale)]}>
+    <Points items={items} />
+  </Area>
+</Explain>

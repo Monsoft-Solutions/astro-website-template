@@ -1,0 +1,23 @@
+---
+import Area from '@components/sections/Area.astro';
+import type { StatsProps } from '@utils/section-types';
+
+/** Figures you measured, each as large as a price. */
+interface Props extends StatsProps {}
+
+const { title, note, stats } = Astro.props;
+---
+
+<Area title={title} note={note} layout="wide">
+  <dl class="grid gap-x-gap gap-y-11 sm:grid-cols-2 split:grid-cols-3">
+    {stats.map(({ value, label, description }) => (
+      <div class="flex flex-col">
+        <dt class="font-title">{label}</dt>
+        <dd class="order-first mb-3 ml-[-0.03em] text-price leading-none font-title tracking-title">
+          {value}
+        </dd>
+        {description && <dd class="max-w-[24em]">{description}</dd>}
+      </div>
+    ))}
+  </dl>
+</Area>

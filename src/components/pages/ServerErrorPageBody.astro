@@ -1,0 +1,41 @@
+---
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getLocalizedPath, localeOgPath } from '@utils/i18n';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<BaseLayout
+  title={t.pages.serverError.title}
+  description={t.pages.serverError.description}
+  noindex
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'index'), siteData.url)}
+  ogImageAlt={siteData.name}
+>
+  <PageHeading title={t.pages.serverError.heading}>
+    <Explain slot="title" note="serverErrorTitle">
+      {t.pages.serverError.heading}
+    </Explain>
+    <Explain slot="intro" note="serverErrorIntro">
+      <HeroIntro
+        description={t.pages.serverError.copy}
+        primaryCta={{ href: getLocalizedPath('/', locale), label: t.pages.serverError.backHome }}
+        secondaryCta={{
+          href: getLocalizedPath('/contact/', locale),
+          label: t.pages.serverError.contactSupport,
+        }}
+      />
+    </Explain>
+  </PageHeading>
+</BaseLayout>

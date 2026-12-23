@@ -1,0 +1,111 @@
+---
+import CaseStudyStory from '@components/case-studies/CaseStudyStory.astro';
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Rows from '@components/sections/Rows.astro';
+import WidePhoto from '@components/sections/WidePhoto.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { contactLink, primaryActionLink } from '@utils/actions';
+import { getCaseStudies } from '@utils/collections';
+import { entryPath, getLocalizedPath, localeOgPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const pageTitle = t.nav.caseStudies;
+const pageDescription = t.pages.caseStudies.description(siteData.name);
+const pagePath = getLocalizedPath('/case-studies/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const { studies, told } = await getCaseStudies(locale);
+const others = studies.filter((study) => study !== told);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.caseStudies, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: pageTitle,
+  description: pageDescription,
+  url: pageUrl,
+  site: localizedSite,
+  items: studies.map((entry) => ({
+    name: entry.data.title,
+    url: `${siteData.url}${entryPath('caseStudies', entry)}`,
+  })),
+});
+
+const ogPath = localeOgPath(locale, 'case-studies');
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+  ogImage={buildOgImageUrl(ogPath, siteData.url)}
+>
+  <PageHeading
+    title={t.pages.caseStudies.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: pageTitle }]}
+  >
+    <Explain slot="title" note="caseStudiesTitle">
+      {t.pages.caseStudies.heading}
+    </Explain>
+    <Explain slot="intro" note="caseStudiesIntro">
+      <HeroIntro description={pageDescription} />
+    </Explain>
+  </PageHeading>
+  {studies.length === 0 && (
+    <Area>
+      <p>{t.pages.caseStudies.empty}</p>
+    </Area>
+  )}
+  {told && (
+    <Explain note="caseStudiesNewest">
+      <CaseStudyStory study={told} locale={locale} size="section" />
+    </Explain>
+  )}
+  {told?.data.image && (
+    <WidePhoto image={{ src: told.data.image, alt: told.data.imageAlt ?? '' }} class="pb-section" />
+  )}
+  {others.length > 0 && (
+    <Explain note="caseStudiesList">
+      <Area>
+        <Rows
+          size={others.length > 3 ? 'small' : 'large'}
+          heading="h2"
+          items={others.map((entry) => ({
+            title: entry.data.title,
+            description: entry.data.description,
+            href: entryPath('caseStudies', entry),
+            detail: [entry.data.client, entry.data.industry].filter((fact) => fact !== undefined),
+          }))}
+        />
+      </Area>
+    </Explain>
+  )}
+  <Explain note="closing">
+    <CtaBand
+      title={t.pages.caseStudies.closing}
+      description={t.pages.services.ctaDescription}
+      primaryCta={primaryActionLink(locale) ?? contactLink(locale)}
+    />
+  </Explain>
+</BaseLayout>

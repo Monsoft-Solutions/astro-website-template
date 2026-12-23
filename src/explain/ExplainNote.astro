@@ -1,0 +1,113 @@
+---
+import Button from '@components/Button.astro';
+import Area from '@components/sections/Area.astro';
+import FaqAccordion from '@components/sections/FaqAccordion.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import Lines from '@components/sections/Lines.astro';
+import PlanComparison from '@components/sections/PlanComparison.astro';
+import Plans from '@components/sections/Plans.astro';
+import Points from '@components/sections/Points.astro';
+import Rows from '@components/sections/Rows.astro';
+import Story from '@components/sections/Story.astro';
+import Testimonials from '@components/sections/Testimonials.astro';
+import ExplainForm from '@explain/ExplainForm.astro';
+import ExplainWhere from '@explain/ExplainWhere.astro';
+import type { ExplainNotes } from '@explain/types';
+import { defaultLocale, type Locale } from '@i18n/index';
+import { withEnabledFeatures } from '@utils/features';
+import { getLocalizedPath } from '@utils/i18n';
+import type { CtaLink } from '@utils/section-types';
+import type { ComponentProps } from 'astro/types';
+
+/** One note, laid out with the building blocks of the area it stands for. */
+interface Props extends Pick<ComponentProps<typeof Button>, 'variant' | 'size'> {
+  value: ExplainNotes[keyof ExplainNotes];
+}
+
+const { value: note, variant, size } = Astro.props;
+const locale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const localized = ({ href, label }: CtaLink) => ({ href: getLocalizedPath(href, locale), label });
+const area =
+  typeof note === 'object' &&
+  'where' in note &&
+  !('quote' in note) &&
+  ('title' in note || 'under' in note)
+    ? note
+    : undefined;
+const headline = area && 'title' in area ? area : undefined;
+const heading = headline ? 'h3' : 'h2';
+---
+
+{typeof note === 'string' && note}
+{typeof note === 'object' && 'href' in note && (
+  <Button href={note.href} variant={variant} size={size}>
+    {note.label}
+  </Button>
+)}
+{typeof note === 'object' && 'example' in note && (
+  <div class="grid grid-cols-12 gap-x-gap">
+    <div class="col-span-full split:col-start-5">
+      <p class="max-w-[31em] text-lead">{note.text}</p>
+      <div class="mt-9 flex flex-wrap gap-x-8 gap-y-3">
+        <Button href={note.action.href} class="max-sm:w-full">
+          {note.action.label}
+        </Button>
+        <Button variant="quiet" data-explain-show>
+          {note.example}
+        </Button>
+      </div>
+    </div>
+  </div>
+)}
+{typeof note === 'object' && 'quote' in note && (
+  <Testimonials
+    title={note.title}
+    testimonials={[{ quote: note.quote, name: note.name, role: note.role }]}
+  >
+    <div class="col-span-full grid content-start gap-x-gap gap-y-8 sm:grid-cols-2 split:col-start-5">
+      <p>{note.text}</p>
+      <ExplainWhere where={note.where} />
+    </div>
+  </Testimonials>
+)}
+{typeof note === 'object' && 'lead' in note && (
+  <div class="explain-page">
+    <HeroIntro
+      description={note.lead}
+      primaryCta={note.action && localized(note.action)}
+      secondaryCta={note.more && withEnabledFeatures([note.more]).map((link) => localized(link))[0]}
+    />
+    <ExplainWhere where={note.where} />
+  </div>
+)}
+{!area && typeof note === 'object' && 'text' in note && 'where' in note && !('quote' in note) && (
+  <div class="grid gap-5">
+    <p>{note.text}</p>
+    <ExplainWhere where={note.where} />
+  </div>
+)}
+{!area && typeof note === 'object' && 'plans' in note && note.plans && (
+  <Area layout="wide">
+    <Plans plans={note.plans} heading="h2" />
+  </Area>
+)}
+{area && (
+  <Area
+    title={headline?.title}
+    size={headline?.size}
+    note={area.text}
+    layout={headline?.plans ? 'wide' : 'beside'}
+  >
+    <ExplainWhere slot="side" where={area.where} />
+    {area.points && <Points items={area.points} heading={heading} />}
+    {area.rows && <Rows items={area.rows} size={area.rowSize} heading={heading} />}
+    {area.lines && <Lines items={area.lines} />}
+    {area.story && <Story steps={area.story} />}
+    {headline?.plans && <Plans plans={headline.plans} />}
+    {area.comparison && <PlanComparison {...area.comparison} />}
+    {area.questions && <FaqAccordion groups={[{ items: area.questions }]} openFirst />}
+    {area.questionGroups && <FaqAccordion groups={area.questionGroups} openFirst />}
+    {area.form && <ExplainForm form={area.form} />}
+    {area.action && <Button href={localized(area.action).href}>{area.action.label}</Button>}
+  </Area>
+)}

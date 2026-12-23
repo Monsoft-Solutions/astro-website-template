@@ -1,0 +1,14 @@
+---
+import BlogAuthorPage from '@components/blog/BlogAuthorPage.astro';
+import { getAuthorsWithPosts } from '@utils/blog';
+import type { GetStaticPaths } from 'astro';
+
+export const getStaticPaths = (async () => {
+  const authors = await getAuthorsWithPosts('es');
+  return authors.map((author) => ({ params: { id: author.id }, props: { author } }));
+}) satisfies GetStaticPaths;
+
+const { author } = Astro.props;
+---
+
+<BlogAuthorPage author={author} locale="es" />

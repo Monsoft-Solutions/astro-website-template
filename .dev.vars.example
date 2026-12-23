@@ -1,0 +1,12 @@
+# Local secrets for `astro dev` / `astro preview` (workerd). Copy to `.dev.vars`.
+# Production: `pnpm exec cf workers secrets update <NAME> --worker <worker-name>` for each server secret below.
+# PUBLIC_* values are inlined at build time — set them in `.env` (local) or the
+# build environment (Workers Builds / CI), not as Worker secrets.
+
+RESEND_API_KEY=
+CONTACT_TO_EMAIL=hello@example.com
+CONTACT_FROM_EMAIL=noreply@example.com
+CONTACT_FROM_NAME=
+
+# Cloudflare Turnstile (optional). Enforced only when PUBLIC_TURNSTILE_SITE_KEY is set too.
+TURNSTILE_SECRET_KEY=

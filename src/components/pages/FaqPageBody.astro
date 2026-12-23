@@ -1,0 +1,74 @@
+---
+import Area from '@components/sections/Area.astro';
+import FaqAccordion from '@components/sections/FaqAccordion.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import { faqsByLocale } from '@data/faqs';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { getLocalizedPath, localeOgPath } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildFAQSchema } from '@utils/jsonld';
+import { buildOgImageUrl } from '@utils/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const faqs = faqsByLocale[locale];
+const t = useTranslations(locale);
+
+const pagePath = getLocalizedPath('/faq/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const breadcrumb = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.faq, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const faqSchema = buildFAQSchema(
+  faqs.map((f) => ({ question: f.question, answer: f.answer })),
+  pageUrl,
+);
+
+const groups = [...Map.groupBy(faqs, (faq) => faq.category ?? t.pages.faq.generalCategory)];
+
+const accordionGroups = groups.map(([category, items]) => ({
+  category,
+  items: items.map((i) => ({ question: i.question, answer: i.answer })),
+}));
+---
+
+<BaseLayout
+  searchable
+  title={t.pages.faq.heading}
+  description={t.pages.faq.description(siteData.name)}
+  hasBreadcrumb
+  extraSchemas={[breadcrumb, faqSchema]}
+  ogImage={buildOgImageUrl(localeOgPath(locale, 'faq'), siteData.url)}
+>
+  <PageHeading
+    title={t.pages.faq.heading}
+    breadcrumbs={[{ label: t.nav.home, href: getLocalizedPath('/', locale) }, { label: t.nav.faq }]}
+  >
+    <Explain slot="title" note="faqTitle">
+      {t.pages.faq.heading}
+    </Explain>
+    <Explain slot="intro" note="faqIntro">
+      <HeroIntro description={t.pages.faq.intro} />
+    </Explain>
+  </PageHeading>
+  <Explain note="faqList">
+    <Area
+      note={t.pages.faq.cantFind}
+      links={[{ href: getLocalizedPath('/contact/', locale), label: t.pages.faq.getInTouch }]}
+    >
+      <FaqAccordion groups={accordionGroups} openFirst />
+    </Area>
+  </Explain>
+</BaseLayout>

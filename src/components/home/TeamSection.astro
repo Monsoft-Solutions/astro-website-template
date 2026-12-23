@@ -1,0 +1,28 @@
+---
+import Area from '@components/sections/Area.astro';
+import TeamList from '@components/team/TeamList.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { byOrderThenName } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import { getCollectionForLocale, getLocalizedPath } from '@utils/i18n';
+
+/** Team members marked `featured`. None is as shipped, so the area does not show. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, all } = useTranslations(locale).pages.home.team;
+const featured = isEnabled('team')
+  ? await getCollectionForLocale('team', locale, ({ data }) => data.featured)
+  : [];
+---
+
+{featured.length > 0 && (
+  <Explain note="homeTeam">
+    <Area title={heading} links={[{ href: getLocalizedPath('/team/', locale), label: all }]}>
+      <TeamList members={featured.sort(byOrderThenName)} />
+    </Area>
+  </Explain>
+)}

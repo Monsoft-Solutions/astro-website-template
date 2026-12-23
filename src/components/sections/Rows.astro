@@ -1,0 +1,57 @@
+---
+import SiteImage from '@components/SiteImage.astro';
+import type { RowItem } from '@utils/section-types';
+
+/** One row per thing you offer or publish: a big name, and a sentence beside it. */
+interface Props {
+  items: RowItem[];
+  /** `large` for names of two or three words, `small` for titles that are whole sentences. */
+  size?: 'large' | 'small';
+  /** Level of the names, one below the headline above them. */
+  heading?: 'h2' | 'h3';
+}
+
+const { items, size = 'large', heading: Heading = 'h3' } = Astro.props;
+const headingClass =
+  size === 'large' ? 'text-heading leading-none tracking-title' : 'text-subheading';
+---
+
+<ul class="grid gap-[clamp(2.5rem,4vw,3.5rem)]">
+  {items.map(({ title, description, href, detail, image }) => (
+    <li
+      class:list={['grid gap-x-gap gap-y-2 sm:grid-cols-2', !image && 'items-baseline']}
+      data-entry
+    >
+      <Heading class={headingClass}>
+        {href ? (
+          <a href={href} class="no-underline hover:underline">
+            {title}
+          </a>
+        ) : (
+          title
+        )}
+      </Heading>
+      <div class="max-w-[27em]">
+        {image && (
+          <a href={href} tabindex="-1" aria-hidden="true" class="mb-5 block max-sm:mt-3">
+            <SiteImage
+              src={image}
+              alt=""
+              width={960}
+              height={540}
+              class="aspect-video h-auto w-full rounded-media object-cover"
+            />
+          </a>
+        )}
+        <p>{description}</p>
+        {detail && (
+          <p class="mt-2 text-small">
+            {[detail].flat().map((line) => (
+              <span class="block">{line}</span>
+            ))}
+          </p>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

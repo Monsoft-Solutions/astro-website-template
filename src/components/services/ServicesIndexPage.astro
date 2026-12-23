@@ -1,0 +1,36 @@
+---
+import CollectionIndexPage from '@components/CollectionIndexPage.astro';
+import Rows from '@components/sections/Rows.astro';
+import { siteData } from '@data/site-data';
+import { type Locale, useTranslations } from '@i18n/index';
+import { getOrderedEntries, servicePriceLabel } from '@utils/collections';
+import { entryPath } from '@utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const services = await getOrderedEntries('services', locale);
+---
+
+<CollectionIndexPage
+  locale={locale}
+  collection="services"
+  entries={services}
+  title={t.nav.services}
+  heading={t.pages.services.heading}
+  description={t.pages.services.description(siteData.name)}
+  empty={t.pages.services.empty}
+>
+  <Rows
+    heading="h2"
+    items={services.map((service) => ({
+      title: service.data.name,
+      description: service.data.summary ?? service.data.description,
+      href: entryPath('services', service),
+      detail: servicePriceLabel(service),
+    }))}
+  />
+</CollectionIndexPage>

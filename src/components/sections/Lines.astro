@@ -1,0 +1,14 @@
+---
+/** Whole sentences, one per line, such as what a job asks for or what a service includes. */
+interface Props {
+  items: string[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="grid max-w-reading gap-5 text-lead text-pretty">
+  {items.map((item) => (
+    <li>{item}</li>
+  ))}
+</ul>

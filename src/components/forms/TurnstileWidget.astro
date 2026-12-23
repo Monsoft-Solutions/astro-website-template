@@ -1,0 +1,29 @@
+---
+import { defaultLocale } from '@i18n/index';
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+
+/**
+ * Cloudflare Turnstile challenge. Renders nothing unless `PUBLIC_TURNSTILE_SITE_KEY`
+ * is set; the server only enforces Turnstile when the secret is set too.
+ * `min-h-[65px]` reserves the widget's height so it does not shift layout.
+ */
+const locale = Astro.currentLocale ?? defaultLocale;
+---
+
+{PUBLIC_TURNSTILE_SITE_KEY && (
+  <>
+    <div
+      class="cf-turnstile min-h-[65px]"
+      data-sitekey={PUBLIC_TURNSTILE_SITE_KEY}
+      data-language={locale}
+      data-size="flexible"
+    />
+    <script>
+      // Astro emits a bundled script once per page, so api.js loads once and renders every widget.
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      script.async = true;
+      document.head.append(script);
+    </script>
+  </>
+)}

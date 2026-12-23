@@ -1,0 +1,37 @@
+---
+import Area from '@components/sections/Area.astro';
+import Rows from '@components/sections/Rows.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import { featuredOrAll, getOrderedEntries } from '@utils/collections';
+import { isEnabled } from '@utils/features';
+import { entryPath, getLocalizedPath } from '@utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { heading, note, all } = useTranslations(locale).pages.home.services;
+const published = isEnabled('services') ? await getOrderedEntries('services', locale) : [];
+const services = featuredOrAll(published).slice(0, 3);
+---
+
+{services.length > 0 && (
+  <Explain note="services">
+    <Area
+      id="services"
+      title={heading}
+      note={note}
+      links={[{ href: getLocalizedPath('/services/', locale), label: all }]}
+    >
+      <Rows
+        items={services.map((service) => ({
+          title: service.data.name,
+          description: service.data.summary ?? service.data.description,
+          href: entryPath('services', service),
+        }))}
+      />
+    </Area>
+  </Explain>
+)}

@@ -1,0 +1,55 @@
+---
+import { siteData } from '@data/site-data';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import { FORM_ERROR, FORM_ERROR_REASONS, FORM_SUCCESS } from '@utils/form-status';
+
+/**
+ * Pages hosting forms are prerendered, so the redirect's params only exist in the
+ * browser. Both alerts ship hidden and `form-client` reveals and focuses the match.
+ * Without JavaScript nothing can, so the visitor is told how to make sure instead.
+ */
+interface Props {
+  successMessage?: string;
+  errorMessage?: string;
+}
+
+const t = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+const { email } = siteData.contact;
+const { successMessage = t.forms.success, errorMessage = t.forms.error } = Astro.props;
+---
+
+<div class="contents">
+  <noscript>
+    <p>
+      {t.forms.noScript}
+      {email && (
+        <>
+          {t.forms.noScriptEmail} <a href={`mailto:${email}`}>{email}</a>
+        </>
+      )}
+    </p>
+  </noscript>
+  <div
+    hidden
+    role="status"
+    tabindex="-1"
+    data-status={FORM_SUCCESS}
+    class="mb-3 text-lead font-title focus:outline-none"
+  >
+    {successMessage}
+  </div>
+  <div
+    hidden
+    role="alert"
+    tabindex="-1"
+    data-status={FORM_ERROR}
+    class="mb-3 text-error focus:outline-none"
+  >
+    <p class="text-lead font-title">{errorMessage}</p>
+    {FORM_ERROR_REASONS.map((reason) => (
+      <p hidden data-reason={reason} class="mt-1">
+        {t.forms.reasons[reason]}
+      </p>
+    ))}
+  </div>
+</div>

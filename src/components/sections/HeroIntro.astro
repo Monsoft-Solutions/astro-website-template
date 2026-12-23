@@ -1,0 +1,39 @@
+---
+import Button from '@components/Button.astro';
+import type { CtaLink } from '@utils/section-types';
+
+/** The sentence and the buttons under a hero's or a page's headline. `side` stands beside them. */
+interface Props {
+  description?: string;
+  primaryCta?: CtaLink;
+  secondaryCta?: CtaLink;
+}
+
+const { description, primaryCta, secondaryCta } = Astro.props;
+---
+
+<div class="grid grid-cols-12 gap-x-gap">
+  {Astro.slots.has('side') && (
+    <div class="col-span-full mb-5 split:col-span-4 split:mb-0">
+      <slot name="side" />
+    </div>
+  )}
+  <div class="col-span-full split:col-start-5">
+    {description && <p class="max-w-[31em] text-lead">{description}</p>}
+    {(primaryCta || secondaryCta) && (
+      <div class="mt-9 flex flex-wrap gap-x-8 gap-y-3">
+        {primaryCta && (
+          <Button href={primaryCta.href} class="max-sm:w-full">
+            {primaryCta.label}
+          </Button>
+        )}
+        {secondaryCta && (
+          <Button variant="quiet" href={secondaryCta.href}>
+            {secondaryCta.label}
+          </Button>
+        )}
+      </div>
+    )}
+    <slot />
+  </div>
+</div>

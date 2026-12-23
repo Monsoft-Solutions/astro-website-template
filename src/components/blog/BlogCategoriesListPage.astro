@@ -1,0 +1,80 @@
+---
+import Area from '@components/sections/Area.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Rows from '@components/sections/Rows.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { articleCount, getAllCategories, getPublishedPostsForLocale } from '@utils/blog';
+import { getLocalizedPath, resolveSiteForLocale } from '@utils/i18n';
+import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@utils/jsonld';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const posts = await getPublishedPostsForLocale(locale);
+const categories = getAllCategories(posts);
+
+const pagePath = getLocalizedPath('/blog/categories/', locale);
+const pageUrl = `${siteData.url}${pagePath}`;
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.blog, url: `${siteData.url}${getLocalizedPath('/blog/', locale)}` },
+    { name: t.blog.categories, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const collectionSchema = buildCollectionPageSchema({
+  title: t.blog.categories,
+  description: t.pages.blogCategories.description(siteData.name),
+  url: pageUrl,
+  site: localizedSite,
+  items: categories.map((c) => ({
+    name: c.name,
+    url: `${siteData.url}${getLocalizedPath(`/blog/category/${c.slug}/`, locale)}`,
+  })),
+});
+---
+
+<BaseLayout
+  title={t.blog.categories}
+  description={t.pages.blogCategories.description(siteData.name)}
+  hasBreadcrumb
+  extraSchemas={[breadcrumbSchema, collectionSchema]}
+>
+  <PageHeading
+    title={t.pages.blogCategories.heading}
+    breadcrumbs={[
+      { label: t.nav.home, href: getLocalizedPath('/', locale) },
+      { label: t.nav.blog, href: getLocalizedPath('/blog/', locale) },
+      { label: t.blog.categories },
+    ]}
+  >
+    <Explain slot="title" note="categoriesTitle">
+      {t.pages.blogCategories.heading}
+    </Explain>
+    <Explain slot="intro" note="categoriesIntro">
+      <HeroIntro description={t.pages.blogCategories.browse} />
+    </Explain>
+  </PageHeading>
+  <Area>
+    <Rows
+      heading="h2"
+      items={categories.map(({ slug, name, posts: filed }) => ({
+        title: name,
+        description: articleCount(filed.length, t.blog),
+        href: getLocalizedPath(`/blog/category/${slug}/`, locale),
+      }))}
+    />
+  </Area>
+</BaseLayout>

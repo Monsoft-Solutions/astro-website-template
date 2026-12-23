@@ -1,0 +1,164 @@
+---
+import Area from '@components/sections/Area.astro';
+import CtaBand from '@components/sections/CtaBand.astro';
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import Lines from '@components/sections/Lines.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Story from '@components/sections/Story.astro';
+import { siteData } from '@data/site-data';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import {
+  entryPath,
+  getEntryLocaleAlternates,
+  getLocalizedPath,
+  resolveSiteForLocale,
+} from '@utils/i18n';
+import { jobClosesAt } from '@utils/job-status';
+import { jobAddress, jobDescriptionHtml, jobFactSteps } from '@utils/jobs';
+import { buildBreadcrumbSchema, buildJobPostingSchema } from '@utils/jsonld';
+import { buildCanonicalUrl, buildOgImageUrl } from '@utils/seo';
+import { type CollectionEntry, render } from 'astro:content';
+
+interface Props {
+  job: CollectionEntry<'jobs'>;
+  locale: Locale;
+}
+
+const { job, locale } = Astro.props;
+const t = useTranslations(locale);
+const localizedSite = resolveSiteForLocale(locale);
+
+const {
+  title,
+  remote,
+  applicantCountries,
+  employmentType,
+  salary,
+  description,
+  responsibilities,
+  qualifications,
+  applyUrl,
+  applyEmail,
+  datePosted,
+  validThrough,
+} = job.data;
+
+if (!applyUrl && !applyEmail) {
+  throw new Error(`Job '${job.id}' must define either applyUrl or applyEmail in its frontmatter.`);
+}
+
+const { Content } = await render(job);
+
+const pagePath = entryPath('jobs', job);
+const pageUrl = buildCanonicalUrl(pagePath, siteData.url);
+const datePostedIso = datePosted.toISOString();
+const validThroughIso = validThrough && jobClosesAt(validThrough).toISOString();
+
+const apply = {
+  href: applyUrl ?? `mailto:${applyEmail}`,
+  label: t.pages.careers.applyForRole,
+};
+
+const localeAlternates = await getEntryLocaleAlternates('jobs', job);
+
+const breadcrumbSchema = buildBreadcrumbSchema(
+  [
+    { name: t.nav.home, url: `${siteData.url}${getLocalizedPath('/', locale)}` },
+    { name: t.nav.careers, url: `${siteData.url}${getLocalizedPath('/careers/', locale)}` },
+    { name: title, url: pageUrl },
+  ],
+  pageUrl,
+);
+
+const jobPostingSchema = buildJobPostingSchema({
+  title,
+  description: jobDescriptionHtml(job.data, job.body ?? '', {
+    responsibilities: t.pages.careers.whatYoullDo,
+    qualifications: t.pages.careers.whatWereLooking,
+  }),
+  url: pageUrl,
+  site: localizedSite,
+  datePosted: datePostedIso,
+  validThrough: validThroughIso,
+  employmentType,
+  location: jobAddress(job.data, siteData.contact.address ?? { country: siteData.legal.country }),
+  remote,
+  applicantLocationCountries: applicantCountries,
+  baseSalary: salary
+    ? {
+        currency: salary.currency,
+        minValue: salary.min,
+        maxValue: salary.max,
+        unitText: salary.unit,
+      }
+    : undefined,
+  applyUrl,
+  applyEmail,
+});
+---
+
+<BaseLayout
+  searchable
+  title={`${title} — ${t.nav.careers}`}
+  description={description}
+  webPageDatePublished={datePostedIso}
+  hasBreadcrumb
+  localeAlternates={localeAlternates}
+  extraSchemas={[breadcrumbSchema, jobPostingSchema]}
+  ogImage={buildOgImageUrl(siteData.defaultOgImage, siteData.url)}
+>
+  <article>
+    <PageHeading
+      title={title}
+      breadcrumbs={[
+        { label: t.nav.home, href: getLocalizedPath('/', locale) },
+        { label: t.nav.careers, href: getLocalizedPath('/careers/', locale) },
+        { label: title },
+      ]}
+    >
+      <Explain slot="title" note="jobTitle">
+        {title}
+      </Explain>
+      <Explain slot="intro" note="jobIntro">
+        <HeroIntro description={description} primaryCta={apply} />
+      </Explain>
+    </PageHeading>
+    <Explain note="jobFacts">
+      <Area title={t.pages.careers.facts.heading} size="section">
+        <Story steps={jobFactSteps(job.data, locale)} />
+      </Area>
+    </Explain>
+    {responsibilities.length > 0 && (
+      <Explain note="jobTasks">
+        <Area title={t.pages.careers.whatYoullDo} size="section">
+          <Lines items={responsibilities} />
+        </Area>
+      </Explain>
+    )}
+    {qualifications.length > 0 && (
+      <Explain note="jobPerson">
+        <Area title={t.pages.careers.whatWereLooking} size="section">
+          <Lines items={qualifications} />
+        </Area>
+      </Explain>
+    )}
+    {job.body?.trim() && (
+      <Explain note="jobMore">
+        <Area title={t.pages.careers.moreAboutRole} size="section">
+          <div class="prose max-w-reading">
+            <Content />
+          </div>
+        </Area>
+      </Explain>
+    )}
+    <Explain note="jobClosing">
+      <CtaBand
+        title={t.pages.careers.applyClosing.heading}
+        description={t.pages.careers.applyClosing.note}
+        primaryCta={apply}
+      />
+    </Explain>
+  </article>
+</BaseLayout>

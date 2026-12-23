@@ -1,0 +1,36 @@
+---
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import type { Page } from 'astro';
+
+interface Props {
+  page: Page;
+}
+
+const { page } = Astro.props;
+const currentLocale = (Astro.currentLocale ?? defaultLocale) as Locale;
+const t = useTranslations(currentLocale);
+// `paginate()` returns paths without the trailing slash.
+const withSlash = (url: string | undefined) => url && `${url.replace(/\/$/, '')}/`;
+const prevUrl = withSlash(page.url.prev);
+const nextUrl = withSlash(page.url.next);
+---
+
+<nav
+  id="pagination"
+  aria-label={t.a11y.pagination}
+  class="mt-stack flex flex-wrap items-center gap-6 empty:hidden"
+>
+  {prevUrl && (
+    <a href={prevUrl} class="btn btn-secondary">
+      {t.blog.pagination.prev}
+    </a>
+  )}
+
+  {page.lastPage > 1 && <span>{t.blog.pagination.pageOf(page.currentPage, page.lastPage)}</span>}
+
+  {nextUrl && (
+    <a href={nextUrl} data-next-page={nextUrl} class="btn btn-secondary">
+      {t.blog.pagination.next}
+    </a>
+  )}
+</nav>

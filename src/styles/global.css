@@ -1,0 +1,556 @@
+/* Only `src/` is scanned for classes; the class names in docs and tests would bloat the bundle. */
+@import 'tailwindcss' source('../');
+/* That layer brings its own styles, so that switching it off leaves nothing here. */
+@source not '../explain';
+
+@theme {
+  /*
+   * Color. `ink` is for reading and `action` for what you can click; nothing else has a color.
+   * To rebrand, change `action` and `action-hover` here and in `surface-inverse` below. The last
+   * number of `oklch(L C H)` is the hue: any hue works with these L and C.
+   * `tests/unit/theme-contrast.test.ts` checks every pair on both surfaces.
+   */
+  --color-surface: #ffffff;
+  --color-ink: #000000;
+  --color-action: oklch(0.4819 0.1189 155.1);
+  --color-action-hover: oklch(0.3855 0.0942 155.1);
+  --color-on-action: #ffffff;
+  --color-link: var(--color-action);
+  --color-link-hover: var(--color-action-hover);
+  --color-focus: var(--color-action);
+  /* Rules between rows and the outline of form controls, which needs 3:1. */
+  --color-line: var(--color-ink);
+  --color-error: oklch(0.4899 0.1891 26.1);
+
+  /* Shape. */
+  --radius-control: 4px;
+  --radius-button: var(--radius-control);
+  --radius-media: var(--radius-control);
+
+  /*
+   * Rhythm. `gutter` is the page's side padding and also clears a phone's notch, `gap` the space
+   * between columns, `section` the space above and below an area, `stack` the space under its
+   * headline, `control` the height of buttons and form controls. (No token may be called `block`:
+   * it would turn Tailwind's `inline-block` into a width.)
+   */
+  --spacing-gutter: max(
+    clamp(1.25rem, 4.6vw, 4rem),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --spacing-gap: clamp(1.25rem, 2.2vw, 2rem);
+  --spacing-section: clamp(3rem, 6.5vw, 6rem);
+  --spacing-stack: clamp(2.5rem, 5.4vw, 5rem);
+  --spacing-control: 3.25rem;
+  --spacing-control-sm: 2.75rem;
+  /* `header` offsets anchor targets; change `header-row` to resize the header. */
+  --spacing-header-row: 5rem;
+  --spacing-header: calc(var(--spacing-header-row) + env(safe-area-inset-top));
+  /* Height of the mobile action bar; stays 0 where the bar is not on screen. */
+  --spacing-action-bar: 0px;
+  /* Room a chat button needs in the corner of the action bar. */
+  --spacing-chat-launcher: 4.75rem;
+
+  /* Content widths: `max-w-page` for areas, `reading` for articles, `form` for forms. */
+  --container-page: 82rem;
+  --container-reading: 46rem;
+  --container-form: 38rem;
+  /* From here on an area has its note beside its content. */
+  --breakpoint-split: 54rem;
+
+  /* Type. Families come from src/data/fonts.ts via Astro's Fonts API (<Font /> in Head.astro). */
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+  /*
+   * Shrinks or grows every headline together. A wide typeface needs 0.7 to 0.8 for the
+   * hero's button to stay above the fold.
+   */
+  --headline-scale: 1;
+  /*
+   * In order: hero h1; the same over a photo; h1 of a page and headline of an area; h2 inside a
+   * page; h3. The first three shrink on a low window, so the hero's button stays in view and the
+   * hero stays the largest.
+   */
+  --text-display: calc(
+    clamp(2.25rem, min(11.7vw, 34svh - 8.4rem), 10.5rem) * var(--headline-scale)
+  );
+  --text-display-photo: max(var(--text-title), var(--text-display) * 0.72);
+  --text-title: calc(
+    clamp(2.125rem, min(0.9rem + 5.6vw, 34svh - 9rem), 5.75rem) * var(--headline-scale)
+  );
+  --text-heading: calc(clamp(2rem, 1.1rem + 3.1vw, 3.75rem) * var(--headline-scale));
+  --text-subheading: clamp(1.375rem, 1.29rem + 0.36vw, 1.5rem);
+  --text-subheading--line-height: 1.2;
+  --text-subheading--letter-spacing: -0.015em;
+  /* The figure of a price or a result. */
+  --text-price: calc(clamp(4rem, 6.6vw, 6.25rem) * var(--headline-scale));
+  /* The paragraph under a title. */
+  --text-lead: clamp(1.25rem, 1rem + 0.9vw, 1.75rem);
+  --text-lead--line-height: 1.38;
+  --text-lead--letter-spacing: -0.01em;
+  --text-body: clamp(1.125rem, 1.08rem + 0.18vw, 1.1875rem);
+  --text-small: 1rem;
+  /* Under 1rem, iOS zooms the page when a form field gets focus. */
+  --text-control: var(--text-body);
+  --text-button: 1.125rem;
+  /* The name above a form control. */
+  --text-label: 1.25rem;
+  /* The name of the business in the header, when there is no picture. */
+  --text-brand: clamp(1.1875rem, 6vw, 1.375rem);
+  --text-brand--line-height: 1.25;
+  --text-brand--letter-spacing: -0.03em;
+  /* The phone's full-screen menu, and the small words of its action bar. */
+  --text-menu: 2rem;
+  --text-menu--line-height: 1.25;
+  --text-menu--letter-spacing: -0.03em;
+  --text-action-bar: 0.8125rem;
+  --text-action-bar--letter-spacing: -0.01em;
+  --font-weight-title: 600;
+  --font-weight-button: 600;
+  --font-weight-quote: 300;
+  --tracking-title: -0.038em;
+  --tracking-display: -0.045em;
+  --leading-title: 1;
+  --leading-display: 0.92;
+  --leading-quote: 1.08;
+}
+
+/*
+ * A dark surface: a background plus the colors that read on it. Headings, links, buttons and form
+ * controls inside follow without a variant of their own.
+ */
+@utility surface-inverse {
+  --color-surface: #000000;
+  --color-ink: #ffffff;
+  --color-action: oklch(0.8 0.14 155.1);
+  --color-action-hover: oklch(0.88 0.1 155.1);
+  --color-on-action: #000000;
+  --color-link: var(--color-action);
+  --color-link-hover: var(--color-action-hover);
+  --color-focus: var(--color-action);
+  --color-line: var(--color-ink);
+  --color-error: oklch(0.78 0.13 25);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+@layer base {
+  @media (width < 40rem) {
+    :root {
+      --spacing-header-row: 3.75rem;
+    }
+  }
+
+  /* Set on <html> by BaseLayout only when the bar renders. */
+  @media (width < 64rem) {
+    [data-action-bar='on'] {
+      --spacing-action-bar: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--spacing-header) + 1rem);
+    scroll-padding-bottom: calc(var(--spacing-action-bar) + 1rem);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    font-weight: var(--font-weight-title);
+    letter-spacing: var(--tracking-title);
+    line-height: var(--leading-title);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-title);
+  }
+
+  h2 {
+    font-size: var(--text-heading);
+  }
+
+  h3,
+  h4 {
+    font-size: var(--text-subheading);
+    letter-spacing: var(--text-subheading--letter-spacing);
+    line-height: var(--text-subheading--line-height);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--color-link-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  address {
+    font-style: normal;
+  }
+}
+
+@layer components {
+  /* Every call to action. Use `<Button>` where possible; the classes are for markup it can't cover. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--spacing-control);
+    padding: 0.7rem 1.5rem;
+    border: 2px solid transparent;
+    border-radius: var(--radius-button);
+    font-family: var(--font-sans);
+    font-size: var(--text-button);
+    font-weight: var(--font-weight-button);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+  }
+
+  .btn-sm {
+    min-height: var(--spacing-control-sm);
+    padding: 0.5rem 1.1rem;
+    font-size: var(--text-small);
+  }
+
+  .btn-primary,
+  .btn-secondary:hover {
+    border-color: var(--color-action);
+    background-color: var(--color-action);
+    color: var(--color-on-action);
+  }
+
+  .btn-primary:hover {
+    border-color: var(--color-action-hover);
+    background-color: var(--color-action-hover);
+    color: var(--color-on-action);
+  }
+
+  .btn-secondary {
+    border-color: var(--color-action);
+    color: var(--color-link);
+  }
+
+  /* As tall as the button beside it, but it reads as a link. */
+  .btn-quiet {
+    padding-inline: 0;
+    border-inline-width: 0;
+    color: var(--color-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .btn-quiet:hover {
+    color: var(--color-link-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  /* Text inputs, selects and text areas. */
+  .control {
+    display: block;
+    width: 100%;
+    min-height: var(--spacing-control);
+    padding: 0.75rem 0.9rem;
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-size: var(--text-control);
+    line-height: 1.5;
+    /* Keeps the label in view when an error link or a failed submit scrolls to the control. */
+    scroll-margin-top: 5rem;
+  }
+
+  .control:focus-visible {
+    border-color: var(--color-focus);
+    border-radius: var(--radius-control);
+    outline-offset: 0;
+  }
+
+  .control[aria-invalid='true'] {
+    border-color: var(--color-error);
+    box-shadow: inset 0 0 0 1px var(--color-error);
+  }
+
+  /* A `<details>` that opens: green because you can click it, with a plus that turns to a minus. */
+  :is(.disclosure, .prose details) > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    color: var(--color-link);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  :is(.disclosure, .prose details) > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  :is(.disclosure, .prose details) > summary:hover {
+    color: var(--color-link-hover);
+  }
+
+  :is(.disclosure, .prose details) > summary::after {
+    content: '';
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    background:
+      linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  }
+
+  :is(.disclosure, .prose details)[open] > summary::after {
+    background-size:
+      100% 2px,
+      2px 0;
+  }
+
+  /* Text written in Markdown. */
+  .prose {
+    font-size: clamp(1.1875rem, 1.13rem + 0.25vw, 1.3125rem);
+    line-height: 1.58;
+    /* A long web address breaks instead of widening the page. */
+    overflow-wrap: break-word;
+  }
+
+  .prose :is(p, ul, ol, pre, blockquote) + :is(p, ul, ol, pre, blockquote),
+  .prose > * + * {
+    margin-top: 1.35em;
+  }
+
+  .prose :is(h2, h3, h4) {
+    margin-top: 2.2em;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+
+  /* An article opens with its answer. */
+  .prose-article > p:first-child {
+    font-size: var(--text-lead);
+    letter-spacing: var(--text-lead--letter-spacing);
+    line-height: var(--text-lead--line-height);
+  }
+
+  .prose > :is(h2, h3, h4):first-child {
+    margin-top: 0;
+  }
+
+  .prose :is(h2, h3, h4) + * {
+    margin-top: 0.7em;
+  }
+
+  .prose h2 {
+    font-size: calc(2rem * var(--headline-scale));
+  }
+
+  .prose h3 {
+    font-size: max(1em, 1.5rem * var(--headline-scale));
+  }
+
+  .prose h4 {
+    font-size: inherit;
+    letter-spacing: normal;
+  }
+
+  .prose :is(ul, ol) {
+    padding-left: 1.4em;
+  }
+
+  .prose ul {
+    list-style-type: disc;
+  }
+
+  .prose ol {
+    list-style-type: decimal;
+  }
+
+  .prose li + li,
+  .prose li > :is(ul, ol) {
+    margin-top: 0.4em;
+  }
+
+  .prose .contains-task-list {
+    padding-left: 0;
+    list-style-type: none;
+  }
+
+  .prose .task-list-item input {
+    width: 1em;
+    height: 1em;
+    margin-right: 0.4em;
+    vertical-align: -0.1em;
+    border: 2px solid var(--color-line);
+    appearance: none;
+  }
+
+  .prose .task-list-item input:checked {
+    background-color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-surface);
+  }
+
+  .prose strong {
+    font-weight: 700;
+  }
+
+  .prose blockquote {
+    font-size: 1.25em;
+    font-weight: var(--font-weight-quote);
+    line-height: 1.35;
+  }
+
+  .prose :is(code, kbd) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+
+  /* Colors for code are off; `--astro-code-token-*` (Shiki's CSS variables) turns them on. */
+  .prose pre {
+    --astro-code-foreground: var(--color-ink);
+    --astro-code-background: var(--color-surface);
+    padding: 1em 1.25em;
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .prose pre code {
+    font-size: inherit;
+    overflow-wrap: normal;
+  }
+
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-media);
+  }
+
+  .prose hr {
+    border: 0;
+    border-top: 2px solid var(--color-line);
+  }
+
+  .prose :is(video, iframe) {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-media);
+  }
+
+  .prose figcaption {
+    margin-top: 0.75em;
+    font-size: var(--text-small);
+    line-height: 1.5;
+  }
+
+  /* A wide table scrolls by itself instead of widening the page. */
+  .prose table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    font-size: var(--text-body);
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .prose :is(th, td) {
+    padding: 0.8em var(--spacing-gap) 0.8em 0;
+    border-bottom: 2px solid var(--color-line);
+    vertical-align: baseline;
+  }
+
+  .prose th {
+    font-weight: var(--font-weight-title);
+  }
+
+  .prose :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .prose details {
+    padding-block: 1.1em;
+    border-block: 2px solid var(--color-line);
+  }
+
+  .prose details + details {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .prose details > summary {
+    font-weight: var(--font-weight-title);
+  }
+
+  .prose details > summary + * {
+    margin-top: 0.7em;
+  }
+
+  .prose .footnotes {
+    margin-top: 2.7em;
+    font-size: var(--text-small);
+  }
+}
+
+/* Honor the OS "reduce motion" setting for every animation and transition. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

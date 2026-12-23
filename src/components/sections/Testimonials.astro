@@ -1,0 +1,61 @@
+---
+import SiteImage from '@components/SiteImage.astro';
+import { defaultLocale, type Locale, useTranslations } from '@i18n/index';
+import type { TestimonialsProps } from '@utils/section-types';
+
+/** What customers said. The first quote fills the page; any others follow at reading size. */
+interface Props extends TestimonialsProps {}
+
+const { title, testimonials } = Astro.props;
+const { quote: inQuotes } = useTranslations((Astro.currentLocale ?? defaultLocale) as Locale);
+const [openingMark, closingMark = ''] = inQuotes('\n').split('\n', 2);
+const [first, ...others] = testimonials;
+---
+
+{first && (
+  <section class="px-gutter py-section" data-area>
+    <div class="mx-auto grid max-w-page grid-cols-12 content-start gap-x-gap">
+      {title && <h2 class="sr-only">{title}</h2>}
+      <figure class="contents">
+        <blockquote class="col-span-full mb-stack relative text-title leading-quote font-quote tracking-title text-balance">
+          {/* Hangs outside the text on wide screens, whatever its width. */}
+          {[
+            <span class="split:absolute split:right-full">{openingMark}</span>,
+            `${first.quote}${closingMark}`,
+          ]}
+        </blockquote>
+        <figcaption class="col-span-full mb-12 flex items-center gap-4 self-start split:col-span-4 split:mb-0 split:pr-[12%]">
+          {first.avatarUrl && (
+            <SiteImage
+              src={first.avatarUrl}
+              alt=""
+              width={64}
+              height={64}
+              class="size-16 shrink-0 rounded-media object-cover"
+            />
+          )}
+          <div>
+            <p class="font-title">{first.name}</p>
+            <p>{[first.role, first.company].filter(Boolean).join(', ')}</p>
+          </div>
+        </figcaption>
+      </figure>
+      <slot />
+      {others.length > 0 && (
+        <ul class="col-span-full mt-stack grid gap-x-gap gap-y-11 sm:grid-cols-2 split:col-start-5">
+          {others.map(({ quote, name, role, company }) => (
+            <li>
+              <figure>
+                <blockquote class="text-lead">{inQuotes(quote)}</blockquote>
+                <figcaption class="mt-4">
+                  <span class="block font-title">{name}</span>
+                  {[role, company].filter(Boolean).join(', ')}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </section>
+)}

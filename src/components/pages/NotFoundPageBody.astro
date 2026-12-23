@@ -1,0 +1,36 @@
+---
+import HeroIntro from '@components/sections/HeroIntro.astro';
+import PageHeading from '@components/sections/PageHeading.astro';
+import Explain from '@explain/Explain.astro';
+import { type Locale, useTranslations } from '@i18n/index';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import { isEnabled } from '@utils/features';
+import { getLocalizedPath } from '@utils/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { title, description, pageNotFound, copy, backHome, search } =
+  useTranslations(locale).pages.notFound;
+---
+
+<BaseLayout title={title} description={description} noindex>
+  <PageHeading title={pageNotFound}>
+    <Explain slot="title" note="notFoundTitle">
+      {pageNotFound}
+    </Explain>
+    <Explain slot="intro" note="notFoundIntro">
+      <HeroIntro
+        description={copy}
+        primaryCta={{ href: getLocalizedPath('/', locale), label: backHome }}
+        secondaryCta={
+          isEnabled('search')
+            ? { href: getLocalizedPath('/search/', locale), label: search }
+            : undefined
+        }
+      />
+    </Explain>
+  </PageHeading>
+</BaseLayout>
